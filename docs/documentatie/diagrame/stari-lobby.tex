@@ -1,0 +1,35 @@
+% Diagrama de stari: ciclul de viata al unui Lobby (enum LobbyStatus).
+\begin{tikzpicture}
+  \node[startnode] (s) at (0,0) {};
+  \node[state] (open)   at (3.2,0)   {\textbf{OPEN}\\ \scriptsize deschis};
+  \node[state] (locked) at (10.0,0)  {\textbf{LOCKED}\\ \scriptsize confirmat};
+  \node[state] (fin)    at (10.0,-4.2) {\textbf{FINISHED}\\ \scriptsize încheiat};
+  \node[state] (canc)   at (3.2,-4.2)  {\textbf{CANCELLED}\\ \scriptsize anulat};
+  \node[endnode] (e1) at (13.2,-4.2) {};
+  \node[endnode] (e2) at (0,-4.2) {};
+
+  \draw[trans] (s) -- node[translabel, above] {create()} (open);
+
+  \draw[trans] (open) -- node[translabel, above, align=center]
+      {[termen și minim atinse]\\sau lock() manual\\ \textit{/ preț final}} (locked);
+
+  \draw[trans] (open) -- node[translabel, left, align=center, pos=0.45]
+      {cancel() de organizator\\ \textit{(fără penalizare)}\\[2pt] sau ora meciului\\fără minim atins} (canc);
+
+  \draw[trans] (locked) -- node[translabel, sloped, align=center, pos=0.5]
+      {cancel() de organizator\\ \textit{/ review 2 stele organizatorului}} (canc);
+
+  \draw[trans] (locked) -- node[translabel, right, align=center]
+      {la 2 ore după\\ora de start\\ \textit{(planificator)}} (fin);
+
+  \draw[trans] (fin) -- (e1);
+  \draw[trans] (canc) -- (e2);
+
+  % ---------- tranzitii interne ----------
+  \draw[trans] (open.north west) .. controls +(-0.4,1.4) and +(0.4,1.4) .. (open.north east)
+      node[pos=0.5, above, translabel, align=center] {cerere acceptată / jucător iese\\ \textit{(fără penalizare, preț estimat recalculat)}};
+  \draw[trans] (locked.north west) .. controls +(-0.4,1.4) and +(0.4,1.4) .. (locked.north east)
+      node[pos=0.5, above, translabel, align=center] {jucător iese / plată online\\ \textit{(ieșire = review 2 stele)}};
+  \draw[trans] (fin.south west) .. controls +(-0.4,-1.4) and +(0.4,-1.4) .. (fin.south east)
+      node[pos=0.5, below, translabel, align=center] {saveAttendance() / review-uri\\ \textit{(absenți: 1 stea)}};
+\end{tikzpicture}

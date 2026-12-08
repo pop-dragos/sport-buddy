@@ -1,0 +1,69 @@
+% Diagrama cazurilor de utilizare.
+% Coloana stanga: cazurile utilizatorului; coloana dreapta: cazurile organizatorului.
+\begin{tikzpicture}
+  % ---------- limita sistemului ----------
+  \draw[boundary] (3.4,-5.4) rectangle (13.0,9.3);
+  \node[font=\small\bfseries, anchor=north] at (8.2,9.25) {SportBuddy};
+
+  % ---------- cazuri de utilizare: utilizator ----------
+  \node[usecase] (c1)  at (5.7, 8.3) {Creare cont și\\confirmare email};
+  \node[usecase] (c2)  at (5.7, 7.3) {Autentificare\\(parolă / Google)};
+  \node[usecase] (c3)  at (5.7, 6.3) {Gestionare profil\\și setări};
+  \node[usecase] (c4)  at (5.7, 5.3) {Vizualizare\\pagina de start};
+  \node[usecase] (c5)  at (5.7, 4.3) {Vizualizare vreme};
+  \node[usecase] (c6)  at (5.7, 3.3) {Notificări};
+  \node[usecase] (c7)  at (5.7, 2.3) {Căutare meci\\în calendar};
+  \node[usecase] (c8)  at (5.7, 1.3) {Cerere de alăturare};
+  \node[usecase] (c9)  at (5.7, 0.3) {Creare lobby};
+  \node[usecase] (c10) at (5.7,-0.7) {Chat în lobby};
+  \node[usecase] (c11) at (5.7,-1.7) {Prieteni și\\mesaje directe};
+  \node[usecase] (c12) at (5.7,-2.7) {Feed: postări,\\like-uri, comentarii};
+  \node[usecase] (c13) at (5.7,-3.7) {Plată online};
+  \node[usecase] (c14) at (5.7,-4.7) {Evaluare colegi\\cu stele};
+
+  % ---------- cazuri de utilizare: organizator ----------
+  \node[usecase] (o1) at (10.7, 1.3) {Aprobare / refuz\\cereri};
+  \node[usecase] (o2) at (10.7, 0.3) {Confirmare lobby};
+  \node[usecase] (o3) at (10.7,-0.7) {Anulare lobby};
+  \node[usecase] (o4) at (10.7,-1.7) {Marcare prezență};
+
+  % ---------- relatii include / extend ----------
+  \draw[depend] (c4.north east) to[bend right=20] node[right, font=\tiny, pos=0.5] {\guillemotleft include\guillemotright} (c5.south east);
+  \draw[depend] (o2.north) -- node[right, font=\tiny] {\guillemotleft include\guillemotright} (10.7,3.0) node[usecase, minimum width=3.2cm] (o5) {Calcul preț final};
+  \node[usecase, minimum width=3.2cm] (o6) at (10.7,-3.4) {Penalizare automată};
+  \draw[depend] (o6.north) -- node[right, font=\tiny] {\guillemotleft extend\guillemotright} (o4.south);
+
+  % ---------- actori stanga ----------
+  \pic at (1.0, 7.6) {actor=Vizitator};
+  \coordinate (aV) at (1.35, 7.9);
+  \pic at (1.0, 0.7) {actor=Utilizator};
+  \coordinate (aU) at (1.35, 1.0);
+
+  \draw (aV) -- (c1.west);
+  \draw (aV) -- (c2.west);
+  \foreach \c in {c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14} {
+    \draw (aU) -- (\c.west);
+  }
+
+  % ---------- actori dreapta ----------
+  \pic at (15.0, 7.6)  {actor=Server email};
+  \pic at (15.0, 4.0)  {actor=Open-Meteo};
+  \pic at (15.0, 0.0)  {actor=Organizator};
+  \pic at (15.0,-2.9)  {actor=Planificator\\(sistem)};
+  \pic at (15.0,-4.6)  {actor=Procesator\\plăți};
+  \coordinate (aE) at (14.65, 7.9);
+  \coordinate (aM) at (14.65, 4.3);
+  \coordinate (aO) at (14.65, 0.3);
+  \coordinate (aP) at (14.65,-2.6);
+  \coordinate (aC) at (14.65,-4.3);
+
+  \draw (aE) -- (c1.east);
+  \draw (aM) -- (c5.east);
+  \foreach \c in {o1,o2,o3,o4} { \draw (aO) -- (\c.east); }
+  \draw (aP) -- (o2.south east);
+  \draw (aC) -- (c13.east);
+
+  % ---------- generalizare: Organizatorul este un Utilizator ----------
+  \draw[inherit] (15.0,-0.45) -- (15.0,-0.9) -- (13.6,-0.9) -- (13.6,-5.9) -- (1.0,-5.9) -- (1.0,0.2);
+  \node[font=\tiny, fill=white] at (7.0,-5.9) {Organizatorul este un Utilizator care a creat un lobby};
+\end{tikzpicture}

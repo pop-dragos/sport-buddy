@@ -1,0 +1,77 @@
+% Diagrama de clase: modulul ratings si evenimentele din common.events.
+\begin{tikzpicture}[node distance=1.0cm and 1.0cm]
+  % ---------- coloana 1: evenimente ----------
+  \node[umlclass=4.3cm] (ev1) at (0,0) {
+    \umlstereo{record}{PlayerCancelledEvent}
+    \nodepart{second} + lobbyId: Long\\ + userId: Long\\ + late: boolean
+    \nodepart{third} \textit{(generat automat)}
+  };
+  \node[umlclass=4.3cm, below=of ev1] (ev2) {
+    \umlstereo{record}{LobbyCancelledEvent}
+    \nodepart{second} + lobbyId: Long\\ + hostUserId: Long\\ + late: boolean
+    \nodepart{third} \textit{(generat automat)}
+  };
+  \node[umlclass=4.3cm, below=of ev2] (ev3) {
+    \umlstereo{record}{AttendanceSavedEvent}
+    \nodepart{second} + lobbyId: Long\\ + hostUserId: Long\\ + presentUserIds: List<Long>\\ + absentUserIds: List<Long>
+    \nodepart{third} \textit{(generat automat)}
+  };
+
+  % ---------- coloana 2: servicii ----------
+  \node[umlclass=4.6cm] (listener) at (5.6,0) {
+    \umltitle{RatingEventListener}
+    \nodepart{second} - ratingService: RatingService
+    \nodepart{third} + onPlayerCancelled(e): void\\ + onLobbyCancelled(e): void\\ + onAttendanceSaved(e): void\\
+                     \quad\textit{@TransactionalEventListener}
+  };
+  \node[umlclass=4.6cm, below=of listener] (rsvc) {
+    \umltitle{RatingService}
+    \nodepart{second} - statsRepository\\ - reviewRepository\\ - calculator: RatingCalculator\\ - userService: UserService
+    \nodepart{third} + getStats(userId): RatingStatsDto\\
+                     + getTopPlayers(limit): List\\
+                     + recordReview(lobbyId, from, to, stars)\\
+                     + applyLateCancel(lobbyId, userId)\\
+                     + applyNoShow(lobbyId, userId)\\
+                     + recordAttendance(userId)
+  };
+  \node[umlclass=4.6cm, below=of rsvc] (revsvc) {
+    \umltitle{ReviewService}
+    \nodepart{second} - lobbyService: LobbyService\\ - ratingService: RatingService
+    \nodepart{third} + getPending(lobbyId, userId): List\\ + submit(lobbyId, userId, reviews): void
+  };
+
+  % ---------- coloana 3: calcul si entitati ----------
+  \node[umlclass=4.3cm] (calc) at (11.0,0) {
+    \umltitle{RatingCalculator}
+    \nodepart{second} + LATE\_CANCEL\_STARS = 2\\ + NO\_SHOW\_STARS = 1
+    \nodepart{third} + addReview(avg, n, stars): double\\ + reliabilityPercent(att, late, noShow): Integer
+  };
+  \node[umlclass=4.3cm, below=of calc] (stats) {
+    \umltitle{UserRatingStats}
+    \nodepart{second} - userId: Long\\ - reviewCount: Integer\\ - avgRating: Double\\
+                      - attendedCount: Integer\\ - lateCancelCount: Integer\\ - noShowCount: Integer\\ - updatedAt: Instant
+    \nodepart{third} \textit{getteri / setteri}
+  };
+  \node[umlclass=4.3cm, below=of stats] (review) {
+    \umltitle{Review}
+    \nodepart{second} - id: Long\\ - lobbyId: Long\\ - reviewerId: Long\\ - targetUserId: Long\\
+                      - type: ReviewType\\ - stars: Integer\\ - createdAt: Instant
+    \nodepart{third} \textit{getteri / setteri}
+  };
+  \node[umlclass=3.2cm, below=0.8cm of review] (rtype) {
+    \umlstereo{enumeration}{ReviewType}
+    \nodepart{second} NORMAL\\ LATE\_CANCEL\\ NO\_SHOW
+    \nodepart{third} ~
+  };
+
+  % ---------- relatii ----------
+  \foreach \e in {ev1,ev2,ev3} {
+    \draw[depend] (listener.west) -- node[msglabel, sloped, pos=0.6] {ascultă} (\e.east);
+  }
+  \draw[assoc, ->] (listener.south) -- (rsvc.north);
+  \draw[assoc, ->] (revsvc.north) -- (rsvc.south);
+  \draw[assoc, ->] (rsvc.east |- calc.west) -- node[msglabel] {1} (calc.west);
+  \draw[depend] (rsvc.east |- stats.west) -- node[msglabel] {actualizează} (stats.west);
+  \draw[depend] (rsvc.south east) -- node[msglabel, sloped] {creează} (review.west);
+  \draw[assoc, ->] (review.south) -- (rtype.north);
+\end{tikzpicture}

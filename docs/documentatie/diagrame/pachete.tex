@@ -1,0 +1,52 @@
+% Diagrama de pachete: modulele din ro.utcn.sportbuddy si dependentele dintre ele
+% (dependentele sunt cele reale, din importurile codului; toate modulele depind si de common).
+\begin{tikzpicture}[dep/.style={->, dashed, black!65}]
+  % ---------- nivelul 1: module care agrega ----------
+  \node[pkg] (inbox)   at (0.0, 7.2) {inbox};
+  \node[pkg] (dash)    at (4.2, 7.2) {dashboard};
+  \node[pkg] (pay)     at (8.4, 7.2) {payments};
+  \node[pkg] (notif)   at (12.6,7.2) {notifications};
+  % ---------- nivelul 2: social ----------
+  \node[pkg] (friends) at (0.0, 4.8) {friends};
+  \node[pkg] (chat)    at (4.2, 4.8) {chat};
+  \node[pkg] (feed)    at (8.4, 4.8) {feed};
+  \node[pkg] (weather) at (12.6,4.8) {weather};
+  % ---------- nivelul 3: domeniu ----------
+  \node[pkg] (auth)    at (0.0, 2.4) {auth};
+  \node[pkg] (lobbies) at (4.2, 2.4) {lobbies};
+  \node[pkg] (ratings) at (8.4, 2.4) {ratings};
+  % ---------- nivelul 4: baza ----------
+  \node[pkg] (users)   at (2.1, 0.0) {users};
+  \node[pkg] (catalog) at (10.5,0.0) {catalog};
+  % ---------- common ----------
+  \node[pkg, minimum width=14.9cm, minimum height=1.1cm, align=center] (common) at (6.3,-2.2)
+       {common\\[2pt] \normalfont\scriptsize security \textperiodcentered{} error \textperiodcentered{} events \textperiodcentered{} i18n \textperiodcentered{} mail \textperiodcentered{} db};
+
+  \foreach \p in {inbox,dash,pay,notif,friends,chat,feed,weather,auth,lobbies,ratings,users,catalog,common} {
+    \pkgtab{\p}
+  }
+
+  % ---------- dependente ----------
+  \draw[dep] (inbox) -- (friends);
+  \draw[dep] (inbox) -- (chat);
+  \draw[dep] (inbox.south east) -- (lobbies.north west);
+  \draw[dep] (dash) -- (lobbies);
+  \draw[dep] (dash.south east) -- (ratings.north west);
+  \draw[dep] (pay.south) -- (lobbies.north east);
+  \draw[dep] (notif.south) -- (lobbies.north east);
+  \draw[dep] (friends) -- (lobbies);
+  \draw[dep] (friends.south east) -- (ratings.north west);
+  \draw[dep] (chat) -- (lobbies);
+  \draw[dep] (feed) -- (ratings);
+  \draw[dep] (feed.south east) -- (catalog.north);
+  \draw[dep] (weather.south) -- (catalog.north east);
+  \draw[dep] (lobbies.east) to[bend left=12] (ratings.west);
+  \draw[dep] (ratings.west) to[bend left=12] (lobbies.east);
+  \draw[dep] (lobbies.south) -- (users.north east);
+  \draw[dep] (lobbies.south east) -- (catalog.north west);
+  \draw[dep] (ratings.south west) -- (users.north east);
+  \draw[dep] (auth) -- (users);
+  \draw[dep] (users) -- node[below, font=\scriptsize] {} (catalog);
+  % legaturile catre users din modulele de sus sunt omise pentru claritate (vezi tabelul)
+  \draw[dep, very thick] (6.3,-0.9) -- (common.north) node[midway, right, font=\scriptsize] {toate modulele};
+\end{tikzpicture}

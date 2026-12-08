@@ -1,0 +1,53 @@
+% Diagrama de activitate: ciclul unui meci, de la cautare pana la evaluare.
+% Trei culoare (swimlanes): Utilizator (x=0), Organizator (x=5.4), Sistem (x=10.8).
+\begin{tikzpicture}
+  % ---------- culoare ----------
+  \foreach \x/\lane in {0/Jucător, 5.4/Organizator, 10.8/Sistem} {
+    \draw[black!40] (\x-2.7,1.2) rectangle (\x+2.7,-18.0);
+    \fill[umlline!12] (\x-2.7,1.2) rectangle (\x+2.7,0.6);
+    \node[font=\small\bfseries] at (\x,0.9) {\lane};
+  }
+
+  % ---------- noduri ----------
+  \node[startnode] (s) at (0,0) {};
+  \node[action] (a1) at (0,-1.0)  {Alege orașul și sportul};
+  \node[action] (a2) at (0,-2.1)  {Alege ziua în calendar\\și un lobby};
+  \node[action] (a3) at (0,-3.2)  {Trimite cererea\\de alăturare};
+  \node[action] (a4) at (5.4,-4.3) {Verifică ratingul și\\fiabilitatea jucătorului};
+  \node[decision] (d1) at (5.4,-5.6) {Acceptă?};
+  \node[action] (a5) at (0,-5.6) {Primește refuzul\\(notificare)};
+  \node[endnode] (e1) at (0,-6.7) {};
+  \node[action] (a6) at (10.8,-6.9) {Adaugă jucătorul,\\recalculează prețul estimat};
+  \node[action] (a7) at (10.8,-8.0) {Așteaptă termenul\\de confirmare};
+  \node[decision] (d2) at (10.8,-9.3) {Minim atins?};
+  \node[action] (a8) at (5.4,-9.3) {Anulează fără\\penalizare};
+  \node[endnode] (e2) at (5.4,-10.4) {};
+  \node[action] (a9) at (10.8,-10.7) {Confirmă lobby-ul,\\fixează prețul final};
+  \node[action] (a10) at (0,-11.8) {Plătește online sau\\la fața locului};
+  \node[action] (a11) at (10.8,-12.9) {Marchează lobby-ul încheiat\\(la 2 ore după start)};
+  \node[action] (a12) at (5.4,-14.0) {Bifează prezența};
+  \node[action] (a13) at (10.8,-15.1) {Review de 1 stea pentru\\absenți, actualizează statistici};
+  \node[action] (a14) at (0,-16.2) {Evaluează colegii\\cu 1--5 stele};
+  \node[endnode] (e3) at (0,-17.4) {};
+
+  % ---------- tranzitii ----------
+  \draw[trans] (s) -- (a1);
+  \draw[trans] (a1) -- (a2);
+  \draw[trans] (a2) -- (a3);
+  \draw[trans] (a3.east) -| (a4.north);
+  \draw[trans] (a4) -- (d1);
+  \draw[trans] (d1.west) -- node[translabel, above] {[nu]} (a5.east);
+  \draw[trans] (a5) -- (e1);
+  \draw[trans] (d1.east) -| node[translabel, pos=0.25, above] {[da]} (a6.north);
+  \draw[trans] (a6) -- (a7);
+  \draw[trans] (a7) -- (d2);
+  \draw[trans] (d2.west) -- node[translabel, above] {[nu]} (a8.east);
+  \draw[trans] (a8) -- (e2);
+  \draw[trans] (d2.south) -- node[translabel, right] {[da]} (a9.north);
+  \draw[trans] (a9.south) |- (a10.east);
+  \draw[trans] (a10.south) |- (a11.west);
+  \draw[trans] (a11.south) |- (a12.east);
+  \draw[trans] (a12.south) |- (a13.west);
+  \draw[trans] (a13.south) |- (a14.east);
+  \draw[trans] (a14) -- (e3);
+\end{tikzpicture}

@@ -1,0 +1,22 @@
+\section{Concluzii}
+
+\numeAplicatie{} acoperă tot ciclul unui meci amator: găsirea lui, alăturarea, confirmarea, plata, prezența și evaluarea reciprocă. Regulile care în mod obișnuit se negociază în grupurile de mesagerie (cine plătește cât, ce se întâmplă la o anulare târzie, cât de serios este un jucător) sunt aplicate automat și sunt vizibile înainte ca cineva să ia o decizie.
+
+Din punct de vedere tehnic, proiectul arată că un monolit modular poate rămâne ușor de înțeles chiar cu 13 module: fiecare modul are aceeași structură pe straturi, modulele nu își citesc tabelele între ele, iar reacțiile între module trec prin evenimente. Separarea calculelor (preț, termen, rating) în clase fără stare a permis testarea lor unitară, iar integrarea continuă a prins problemele înainte de unirea în \cod{main}.
+
+\paragraph{Ce am învățat.}
+\begin{itemize}
+  \item Stabilirea contractului (entități, endpoint-uri) înaintea codului permite lucrul în paralel fără blocaje.
+  \item Regulile de arhitectură scrise explicit (ce are voie fiecare strat, ce poate importa un modul) au redus conflictele și au făcut code review-ul mai rapid.
+  \item Evenimentele procesate după commit evită efectele parțiale, de exemplu o penalizare pentru o anulare care nu s-a salvat.
+  \item Lucrul cu Pull Request-uri mici, revizuite de un coleg, este mai sigur decât unirea unor bucăți mari de cod.
+\end{itemize}
+
+\paragraph{Dezvoltări viitoare.}
+\begin{itemize}
+  \item Chat și notificări în timp real prin WebSocket, în locul interogării periodice.
+  \item Integrarea unui procesator de plăți real (o nouă implementare a \cod{PaymentProvider}) și rambursări automate la anulare.
+  \item Migrări de schemă versionate (Flyway) în locul \cod{ddl-auto=update}.
+  \item Hartă a terenurilor, rezervarea terenului direct din aplicație și notificări push pe telefon.
+  \item Deploy public și o aplicație mobilă care folosește același API.
+\end{itemize}
