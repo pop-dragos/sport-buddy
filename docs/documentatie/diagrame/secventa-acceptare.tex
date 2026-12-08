@@ -1,0 +1,44 @@
+% Diagrama de secventa: organizatorul accepta o cerere de alaturare.
+% Pozitiile liniilor de viata (x): F=0, C=2.6, S=5.2, R=7.8, E=10.4, CH=13.0, N=15.6
+\begin{tikzpicture}
+  % ---------- capete si linii de viata ----------
+  \foreach \x/\name/\lbl in {0/F/{:LobbyPage\\(React)}, 2.6/C/{:LobbyController}, 5.2/S/{:LobbyService},
+                             7.8/R/{:Repositories\\(JPA)}, 10.4/E/{Spring\\Events}, 13.0/CH/{:ChatEvent-\\Listener},
+                             15.6/N/{:Notification-\\EventListener}} {
+    \node[lifehead] (h\name) at (\x,0) {\lbl};
+    \draw[lifeline] (h\name.south) -- (\x,-10.4);
+  }
+
+  % ---------- activari ----------
+  \node[activation, fit={(2.6,-1.0) (2.6,-6.7)}] {};
+  \node[activation, fit={(5.2,-1.6) (5.2,-6.1)}] {};
+  \node[activation, fit={(7.8,-2.2) (7.8,-2.8)}] {};
+  \node[activation, fit={(7.8,-4.3) (7.8,-4.6)}] {};
+  \node[activation, fit={(10.4,-4.9) (10.4,-9.0)}] {};
+  \node[activation, fit={(13.0,-7.6) (13.0,-8.6)}] {};
+  \node[activation, fit={(15.6,-9.0) (15.6,-10.0)}] {};
+
+  % ---------- mesaje ----------
+  \draw[msg] (0,-1.0) -- node[msglabel, align=center] {POST .../join-requests/\\\{rid\}/accept} (2.49,-1.0);
+  \draw[msg] (2.71,-1.6) -- node[msglabel] {acceptRequest(id, rid, userId)} (5.09,-1.6);
+  \draw[msg] (5.31,-2.2) -- node[msglabel] {findById(id), findById(rid)} (7.69,-2.2);
+  \draw[ret] (7.69,-2.8) -- node[msglabel] {Lobby, JoinRequest} (5.31,-2.8);
+  % mesaj catre sine
+  \draw[msg] (5.31,-3.3) -- ++(0.7,0) -- ++(0,-0.4) -- (5.31,-3.7);
+  \node[anchor=west, font=\scriptsize, align=left] at (6.05,-3.5) {verifică: organizator,\\ \cod{OPEN}, locuri libere};
+  \draw[msg] (5.31,-4.3) -- node[msglabel] {save(LobbyPlayer JOINED)} (7.69,-4.3);
+  \draw[msg] (5.31,-4.9) -- node[msglabel, pos=0.5] {publishEvent(PlayerJoinedEvent)} (10.29,-4.9);
+  \draw[msg] (5.31,-5.5) -- node[msglabel, pos=0.5] {publishEvent(JoinRequestDecidedEvent)} (10.29,-5.5);
+  \draw[ret] (5.09,-6.1) -- node[msglabel] {LobbyDetails} (2.71,-6.1);
+  \draw[ret] (2.49,-6.7) -- node[msglabel] {200 OK (JSON)} (0,-6.7);
+
+  % ---------- dupa commit ----------
+  \draw[black!50, dashed] (-1.0,-7.15) -- (16.8,-7.15);
+  \node[note=6.2cm, anchor=west] at (-1.0,-7.45) {după salvarea tranzacției (\cod{@TransactionalEventListener})};
+  \draw[msg] (10.51,-7.9) -- node[msglabel] {onPlayerJoined(e)} (12.89,-7.9);
+  \draw[msg] (13.11,-8.2) -- ++(0.6,0) -- ++(0,-0.35) -- (13.11,-8.55);
+  \node[anchor=west, font=\scriptsize, align=left] at (13.75,-8.35) {mesaj de sistem\\„X s-a înscris”};
+  \draw[msg] (10.51,-9.0) -- node[msglabel] {onJoinRequestDecided(e)} (15.49,-9.0);
+  \draw[msg] (15.71,-9.3) -- ++(0.5,0) -- ++(0,-0.35) -- (15.71,-9.65);
+  \node[anchor=north east, font=\scriptsize, align=right] at (15.5,-9.7) {notificare \cod{JOIN\_ACCEPTED}\\pentru jucător};
+\end{tikzpicture}

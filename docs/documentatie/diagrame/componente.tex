@@ -1,0 +1,60 @@
+% Diagrama de componente: frontend, backend (pe module), baza de date si serviciile externe.
+\begin{tikzpicture}[mod/.style={rectangle, draw=umlline, thick, fill=white, align=center,
+                     minimum height=0.7cm, minimum width=1.9cm, font=\scriptsize\ttfamily}]
+  % =============== Frontend ===============
+  \node[component] (pages)  at (0, 3.2) {Pagini\\\cod{features/*}};
+  \node[component] (router) at (0, 1.6) {Router și layout\\\cod{App.jsx}, \cod{layout/}};
+  \node[component] (client) at (0, 0.0) {Client HTTP\\\cod{api/*.js}, \cod{http.js}};
+  \node[component] (i18n)   at (0,-1.6) {Traduceri, temă\\\cod{shared/}};
+  \begin{scope}[on background layer]
+    \node[container, fit=(pages)(router)(client)(i18n), label={[font=\small\bfseries]above:Frontend (React SPA)}] (fe) {};
+  \end{scope}
+  \foreach \n in {pages,router,client,i18n} { \compicon{\n} }
+  \draw[->] (pages) -- (router);
+  \draw[->] (router) -- (client);
+
+  % =============== Backend ===============
+  \node[component, text width=7.0cm] (sec) at (8.2, 4.2) {Spring Security: \cod{JwtAuthFilter}, \cod{SecurityConfig}};
+  % module (3 coloane)
+  % coloana din dreapta: modulele care folosesc servicii externe
+  \node[mod] (m1)  at (10.5, 2.9) {auth};
+  \node[mod] (m3)  at (10.5, 1.9) {catalog};
+  \node[mod] (m12) at (10.5, 0.9) {weather};
+  \node[mod] (m5)  at (10.5,-0.1) {payments};
+  \node[mod] (m2)  at (5.9, 2.9) {users};
+  \node[mod] (m4)  at (5.9, 1.9) {lobbies};
+  \node[mod] (m7)  at (5.9, 0.9) {friends};
+  \node[mod] (m10) at (5.9,-0.1) {inbox};
+  \node[mod] (m13) at (5.9,-1.1) {dashboard};
+  \node[mod] (m6)  at (8.2, 2.9) {ratings};
+  \node[mod] (m9)  at (8.2, 1.9) {chat};
+  \node[mod] (m8)  at (8.2, 0.9) {feed};
+  \node[mod] (m11) at (8.2,-0.1) {notifications};
+  \node[component, text width=7.0cm] (common) at (8.2,-2.3) {\cod{common}: erori, evenimente, i18n, email, securitate};
+  \node[component, text width=7.0cm] (jpa) at (8.2,-3.6) {Spring Data JPA (Hibernate)};
+  \begin{scope}[on background layer]
+    \node[container, fit=(sec)(m1)(m3)(m13)(common)(jpa), label={[font=\small\bfseries]above:Backend (Spring Boot)}] (be) {};
+  \end{scope}
+  \foreach \n in {sec,common,jpa} { \compicon{\n} }
+
+  % =============== Baza de date ===============
+  \node[cylinder, shape border rotate=90, aspect=0.25, draw=umlline, thick, fill=umlfill,
+        minimum height=1.4cm, minimum width=2.2cm, align=center, font=\scriptsize] (db) at (8.2,-6.0) {PostgreSQL 16\\\cod{sportbuddy}};
+  \draw[->, thick] (jpa) -- node[right, font=\scriptsize] {JDBC} (db);
+
+  % =============== Servicii externe ===============
+  \node[external] (google) at (15.0, 3.3) {Google Identity\\(conectare)};
+  \node[external] (bnr)    at (15.0, 1.9) {BNR\\(curs valutar XML)};
+  \node[external] (meteo)  at (15.0, 0.6) {Open-Meteo API\\(prognoză)};
+  \node[external] (mock)   at (15.0,-0.7) {Procesator plăți\\(simulat: \cod{MockPaymentProvider})};
+  \node[external] (smtp)   at (15.0,-2.3) {Server SMTP\\(email)};
+
+  \draw[->, dashed] (m1.east)  -- (google.west);
+  \draw[->, dashed] (m3.east)  -- (bnr.west);
+  \draw[->, dashed] (m12.east) -- (meteo.west);
+  \draw[->, dashed] (m5.east)  -- (mock.west);
+  \draw[->, dashed] (common.east) to[out=0, in=180] (smtp.west);
+
+  % =============== Frontend -> Backend ===============
+  \draw[->, very thick] (client.east) -- node[above, font=\scriptsize, align=center] {HTTP / JSON\\\cod{/api/**}} node[below, font=\scriptsize, align=center] {proxy Vite,\\JWT în antet} (sec.west |- client.east);
+\end{tikzpicture}

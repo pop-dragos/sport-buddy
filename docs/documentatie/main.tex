@@ -1,0 +1,130 @@
+% =====================================================================
+%  Documentatie proiect Inginerie Software - SportBuddy
+%  Compilare: pdfLaTeX (de ex. pe Overleaf), de doua ori pentru cuprins.
+%  Fisierul principal doar leaga capitolele; textul se modifica in
+%  capitole/*.tex, iar diagramele in diagrame/*.tex.
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------- limba si fonturi ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[romanian]{babel}
+\usepackage[sfdefault,lf]{carlito}   % font compatibil Calibri, ca in model
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------- pagina ----------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ---------- tabele, liste, figuri ----------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{amsmath}
+
+% ---------- cod sursa ----------
+\usepackage{listings}
+\definecolor{codebg}{HTML}{F6F6F4}
+\definecolor{codekw}{HTML}{1E40AF}
+\definecolor{codecm}{HTML}{6B6B6B}
+\definecolor{codestr}{HTML}{166534}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codestr},
+  frame=single, rulecolor=\color{black!15},
+  breaklines=true, columns=fullflexible,
+  showstringspaces=false, tabsize=4,
+  xleftmargin=4pt, xrightmargin=4pt
+}
+\lstdefinestyle{java}{language=Java,morekeywords={record,var}}
+
+% ---------- diagrame ----------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.multipart,
+                fit,calc,backgrounds,babel}
+\input{diagrame/stiluri.tex}
+\usepackage{adjustbox}
+% \diagrama{fisier}{titlu}{eticheta}: o figura care se micsoreaza singura ca sa incapa in pagina.
+\newcommand{\diagrama}[3]{%
+  \begin{figure}[H]
+    \centering
+    \begin{adjustbox}{max width=\textwidth, max totalheight=0.78\textheight}
+      \input{diagrame/#1}
+    \end{adjustbox}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+% ---------- linkuri (ultimul pachet) ----------
+\usepackage[hidelinks]{hyperref}
+
+% ---------- date de completat ----------
+\newcommand{\numeAplicatie}{SportBuddy}
+\newcommand{\linkGithub}{\url{https://github.com/pop-dragos/sport-buddy}}
+% Numele studentilor: inlocuiti textele de mai jos.
+\newcommand{\studentA}{Nume Prenume (persoana A)}
+\newcommand{\studentB}{Nume Prenume (persoana B)}
+\newcommand{\studentC}{Nume Prenume (persoana C)}
+\newcommand{\grupa}{Grupa ...}
+
+% ---------- scurtaturi ----------
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\begin{document}
+
+% =========================== Coperta ===========================
+\begin{titlepage}
+  \centering
+  \vspace*{5cm}
+  {\fontsize{60}{70}\selectfont\bfseries Documentație\par}
+  \vspace{1.2cm}
+  {\large \textasciitilde Proiect Inginerie Software\textasciitilde\par}
+  \vspace{1.5cm}
+  {\LARGE\bfseries \numeAplicatie\par}
+  \vspace{0.4cm}
+  {\large Platformă pentru organizarea meciurilor sportive amatoare\par}
+  \vspace{2.5cm}
+  \begin{flushright}
+    \begin{tabular}{l}
+      \large Studenți:\\[4pt]
+      \studentA\\
+      \studentB\\
+      \studentC\\[6pt]
+      \grupa
+    \end{tabular}
+  \end{flushright}
+  \vfill
+  {\large Universitatea Tehnică din Cluj-Napoca\\ Facultatea de Automatică și Calculatoare, 2026\par}
+\end{titlepage}
+
+% =========================== Cuprins ===========================
+\renewcommand{\contentsname}{Cuprins}
+\tableofcontents
+\newpage
+
+% =========================== Capitole ===========================
+\input{capitole/01-introducere}
+\input{capitole/02-descriere}
+\input{capitole/03-cerinte-functionale}
+\input{capitole/04-cerinte-nonfunctionale}
+\input{capitole/05-diagrame-uml}
+\input{capitole/06-arhitectura}
+\input{capitole/07-design-patterns}
+\input{capitole/08-implementare}
+\input{capitole/09-planificare}
+\input{capitole/10-concluzii}
+
+\end{document}

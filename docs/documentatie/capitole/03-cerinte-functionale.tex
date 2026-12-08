@@ -1,0 +1,124 @@
+\section{Cerințe funcționale}
+
+\subsection{Lista de funcționalități}
+
+Funcționalitățile sunt grupate pe module. Coloana \emph{Modul} indică pachetul din backend care le implementează.
+
+{\small
+\begin{longtable}{@{}p{1.1cm}p{9.6cm}p{2.6cm}@{}}
+\toprule
+\textbf{Cod} & \textbf{Funcționalitate} & \textbf{Modul}\\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textit{Cont și profil}}\\
+F1  & Creare cont cu nume, email, parolă, vârstă (minimum 16 ani) și cel puțin un sport; confirmarea contului prin link pe email. & \cod{auth}\\
+F2  & Conectare cu utilizator sau email și parolă, opțiunea „Ține-mă minte”, conectare cu Google (iCloud simulat). & \cod{auth}\\
+F3  & Resetarea parolei uitate prin link pe email; schimbarea parolei și a emailului din setări. & \cod{auth}\\
+F4  & Profil public cu rating, statistici, sporturi cu nivel declarat și meciuri jucate; poză de profil. & \cod{users}\\
+F5  & Setări pe secțiuni: Cont, Aspect (temă, limbă, monedă, widget meteo), Notificări, Confidențialitate, Plăți; ștergerea contului. & \cod{users}\\
+\multicolumn{3}{@{}l}{\textit{Catalog și lobby-uri}}\\
+F6  & Căutarea orașului în header; listele de sporturi, orașe și terenuri. & \cod{catalog}\\
+F7  & Calendar lunar pe oraș și sport, cu zilele care au meciuri marcate, și lista meciurilor unei zile. & \cod{lobbies}\\
+F8  & Crearea unui lobby: sport, oraș, teren, dată și oră (minimum 3 ore în viitor, din 15 în 15 minute), locuri, cost teren, număr minim de jucători, jucători aduși fără cont. & \cod{lobbies}\\
+F9  & Cerere de alăturare; acceptarea sau refuzul ei de către organizator, după ce vede ratingul și fiabilitatea solicitantului. & \cod{lobbies}\\
+F10 & Confirmarea lobby-ului: automată la termen (dacă s-a atins minimul) sau manuală de către organizator; calculul prețului final. & \cod{lobbies}\\
+F11 & Părăsirea lobby-ului de către jucător și anularea lui de către organizator, cu penalizare dacă are loc după confirmare. & \cod{lobbies}\\
+F12 & Marcarea prezenței după meci de către organizator. & \cod{lobbies}\\
+F13 & Agenda personală: meciuri viitoare, create de mine, cereri trimise, încheiate. & \cod{lobbies}\\
+\multicolumn{3}{@{}l}{\textit{Plăți, rating, comunicare}}\\
+F14 & Plată online simulată după confirmare (card de test) și istoricul plăților; afișarea sumelor în RON, EUR sau USD după cursul BNR. & \cod{payments}, \cod{catalog}\\
+F15 & Evaluarea colegilor cu 1--5 stele după meci; penalizări automate (2 stele la anulare târzie, 1 stea la absență); calculul fiabilității. & \cod{ratings}\\
+F16 & Chat în fiecare lobby, doar pentru participanți, cu mesaje de sistem („X s-a înscris”, „Lobby confirmat”) și număr de mesaje necitite. & \cod{chat}\\
+F17 & Prieteni: cereri, listă, sugestii din meciurile comune, mesaje directe. & \cod{friends}\\
+F18 & Pagina „Mesaje” cu toate conversațiile (directe și de lobby). & \cod{inbox}\\
+F19 & Feed-ul comunității: postări pe sport și etichetă (Turneu, Discuție, Căutăm jucători), like-uri, comentarii. & \cod{feed}\\
+F20 & Notificări în aplicație (clopoțel): cereri de alăturare, decizii, confirmări, anulări, cereri de prietenie. & \cod{notifications}\\
+F21 & Prognoza meteo pe 5 zile pentru orașul ales, cu recomandarea unui sport de sală când plouă. & \cod{weather}\\
+F22 & Pagina de start: următorul meci, „De făcut”, vreme, meciuri recomandate, top jucători, completarea profilului. & \cod{dashboard}\\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Cazuri de utilizare (descriere text)}
+
+\paragraph{Actori.}
+\begin{itemize}
+  \item \textbf{Vizitator}: persoană neautentificată; poate vedea pagina de prezentare, își poate crea cont și se poate conecta.
+  \item \textbf{Utilizator}: jucător autentificat; caută meciuri, cere să intre, plătește, evaluează, comunică.
+  \item \textbf{Organizator}: un utilizator care a creat un lobby; are în plus drepturi asupra lobby-ului său.
+  \item \textbf{Planificator (sistemul)}: jobul care rulează la fiecare minut și confirmă sau încheie lobby-urile.
+  \item \textbf{Servicii externe}: Open-Meteo, BNR, Google, serverul de email, procesatorul de plăți.
+\end{itemize}
+
+Mai jos sunt descrise în detaliu cele mai importante cazuri de utilizare.
+
+% Un caz de utilizare = un tabel cu doua coloane.
+% \ucrow pentru randurile obisnuite, \uclast pentru ultimul rand.
+\newcommand{\ucrow}[2]{\textbf{#1} & #2\\ \midrule}
+\newcommand{\uclast}[2]{\textbf{#1} & #2\\ \bottomrule}
+\newenvironment{usecase}[1]{%
+  \par\smallskip\noindent\textbf{#1}\par\nopagebreak\smallskip
+  \small\noindent\tabularx{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}X@{}}\toprule}
+  {\endtabularx\par\medskip}
+
+\begin{usecase}{UC1 -- Creare cont}
+\ucrow{Actor}{Vizitator}
+\ucrow{Precondiții}{Nu există un cont cu același email.}
+\ucrow{Flux principal}{1. Vizitatorul completează numele, emailul, parola, vârsta și alege cel puțin un sport. 2. Sistemul validează datele (vârstă 16--99, parolă de minimum 8 caractere, cu literă și cifră). 3. Sistemul creează contul neconfirmat și trimite un link de confirmare pe email. 4. La deschiderea linkului contul este confirmat și utilizatorul este conectat.}
+\ucrow{Fluxuri alternative}{2a. Date invalide: eroarea apare sub câmpul respectiv. 1a. Contul se creează cu Google: emailul este deja confirmat, deci utilizatorul intră direct după ce completează vârsta și sporturile.}
+\uclast{Postcondiții}{Există un utilizator activ, cu setări implicite și statistici de rating goale.}
+\end{usecase}
+
+\begin{usecase}{UC2 -- Creare lobby}
+\ucrow{Actor}{Utilizator (devine Organizator)}
+\ucrow{Precondiții}{Utilizatorul este autentificat.}
+\ucrow{Flux principal}{1. Utilizatorul apasă „+” și completează sportul, orașul, terenul, data, ora, locurile, costul terenului, minimul de jucători și jucătorii aduși. 2. Sistemul verifică faptul că meciul este la cel puțin 3 ore în viitor, cu minutele multiplu de 15, și că minimul nu depășește numărul de locuri. 3. Sistemul calculează termenul de confirmare și salvează lobby-ul cu starea \cod{OPEN}; organizatorul devine primul participant.}
+\ucrow{Fluxuri alternative}{2a. Date invalide: lobby-ul nu se creează și se afișează motivul.}
+\uclast{Postcondiții}{Lobby-ul apare în calendarul orașului și sportului ales.}
+\end{usecase}
+
+\begin{usecase}{UC3 -- Alăturare la un lobby}
+\ucrow{Actori}{Utilizator, Organizator}
+\ucrow{Precondiții}{Lobby-ul este \cod{OPEN} și are locuri libere; utilizatorul nu este deja participant și nu are o cerere în așteptare.}
+\ucrow{Flux principal}{1. Utilizatorul deschide lobby-ul și trimite cererea. 2. Organizatorul primește o notificare. 3. Organizatorul vede ratingul și fiabilitatea solicitantului și acceptă. 4. Sistemul adaugă jucătorul, recalculează prețul estimat, scrie mesajul de sistem în chat și îl notifică pe jucător.}
+\ucrow{Fluxuri alternative}{3a. Organizatorul refuză: jucătorul este notificat. 4a. Între timp lobby-ul s-a umplut sau s-a confirmat: cererea nu mai poate fi acceptată. 1a. Utilizatorul își retrage cererea.}
+\uclast{Postcondiții}{Jucătorul are în lobby statusul \cod{JOINED} și acces la chat.}
+\end{usecase}
+
+\begin{usecase}{UC4 -- Confirmarea lobby-ului}
+\ucrow{Actori}{Planificator, Organizator}
+\ucrow{Precondiții}{Lobby-ul este \cod{OPEN}.}
+\ucrow{Flux principal}{1. Planificatorul găsește lobby-urile al căror termen de confirmare a trecut. 2. Dacă numărul minim de jucători este atins, prețul final se calculează ca $\lceil \text{cost teren} / \text{locuri ocupate} \rceil$. 3. Lobby-ul trece în starea \cod{LOCKED} și se publică evenimentul \cod{LobbyLockedEvent}. 4. Chat-ul primește un mesaj de sistem, iar participanții o notificare.}
+\ucrow{Fluxuri alternative}{1a. Organizatorul confirmă manual, oricând înainte de termen. 2a. Minimul nu este atins: lobby-ul rămâne deschis, iar organizatorul poate anula fără penalizare; dacă ajunge ora meciului fără confirmare, lobby-ul se anulează automat.}
+\uclast{Postcondiții}{Prețul nu se mai schimbă; nu mai intră jucători noi; plata online devine posibilă.}
+\end{usecase}
+
+\begin{usecase}{UC5 -- Plată online}
+\ucrow{Actor}{Utilizator, procesatorul de plăți}
+\ucrow{Precondiții}{Lobby-ul este \cod{LOCKED}, are cost, iar utilizatorul este participant și nu a plătit.}
+\ucrow{Flux principal}{1. Utilizatorul introduce datele cardului. 2. Sistemul trimite suma către \cod{PaymentProvider}. 3. Plata reușește, se salvează cu starea \cod{PAID}, iar jucătorul apare cu eticheta „Online”.}
+\ucrow{Fluxuri alternative}{3a. Cardul este refuzat: plata se salvează ca \cod{FAILED}, iar utilizatorul poate încerca din nou sau plăti la fața locului.}
+\uclast{Postcondiții}{Plata apare în istoricul din Setări.}
+\end{usecase}
+
+\begin{usecase}{UC6 -- Evaluarea colegilor după meci}
+\ucrow{Actori}{Organizator, Utilizator}
+\ucrow{Precondiții}{Lobby-ul este \cod{FINISHED} (au trecut 2 ore de la începerea meciului).}
+\ucrow{Flux principal}{1. Organizatorul bifează cine a venit. 2. Sistemul publică \cod{AttendanceSavedEvent}: prezenții primesc o prezență în statistici, absenții un review automat de 1 stea. 3. Fiecare participant prezent acordă colegilor 1--5 stele. 4. Sistemul recalculează media și fiabilitatea.}
+\ucrow{Fluxuri alternative}{3a. Un utilizator a evaluat deja: formularul nu mai apare. 3b. Jucătorii aduși fără cont nu pot fi evaluați.}
+\uclast{Postcondiții}{Statisticile de rating ale fiecărui jucător sunt actualizate.}
+\end{usecase}
+
+\subsection{Scenarii de utilizare}
+
+\paragraph{Scenariul 1: un meci de fotbal găsit în ultima zi.}
+Andrei s-a mutat de curând în Baia Mare. Își creează cont, alege fotbalul și confirmă emailul. Pe pagina de start vede vremea (însorit) și un meci recomandat pentru mâine seară, cu 7 din 10 locuri ocupate. Deschide lobby-ul: costul terenului este 200 de lei, deci prețul estimat este 29 de lei, iar cu lobby-ul plin ar fi 20. Trimite cererea. Organizatoarea, Ana, primește notificarea, vede că Andrei este „nou” și îl acceptă. În chat apare „Andrei s-a înscris”. Cu 6 ore înainte de meci lobby-ul se confirmă automat cu 9 jucători, iar prețul final devine 23 de lei. Andrei plătește online cu cardul de test.
+
+\paragraph{Scenariul 2: o anulare târzie.}
+Vlad este înscris la un meci de baschet confirmat deja. Îi intervine ceva și iese din lobby. Pentru că lobby-ul era confirmat, aplicația îl avertizează că va primi un review automat de 2 stele. Vlad confirmă; media lui scade de la 4,5 (4 review-uri) la 4,0, iar fiabilitatea scade și ea. Data viitoare, organizatorii vor vedea aceste valori înainte să-l accepte.
+
+\paragraph{Scenariul 3: minimul nu este atins.}
+Elena organizează un meci de volei cu minimum 8 jucători, dar la termenul de confirmare sunt doar 5. Lobby-ul nu se confirmă, iar pe pagina lui apare mesajul că minimul nu a fost atins. Elena anulează meciul fără penalizare, iar toți participanții primesc o notificare și un mesaj de sistem în chat.
+
+\paragraph{Scenariul 4: după meci.}
+La două ore după începerea unui meci de tenis, lobby-ul devine „Încheiat”. Organizatorul bifează prezența: un jucător nu a venit și primește automat 1 stea. Ceilalți primesc pe pagina de start sarcina „De făcut: evaluează colegii” și dau note de la 1 la 5 stele. Topul jucătorilor de pe pagina de start se actualizează.

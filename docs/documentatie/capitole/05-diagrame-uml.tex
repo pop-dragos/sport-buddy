@@ -1,0 +1,104 @@
+\section{Diagrame UML}
+
+Diagramele sunt desenate după codul aplicației: numele claselor, metodelor, stărilor și evenimentelor sunt cele din backend.
+
+% =====================================================================
+\subsection{Use Case Diagram}
+
+\diagrama{use-case}{Diagrama cazurilor de utilizare}{fig:usecase}
+
+\textbf{Actori.} \emph{Vizitatorul} își poate crea cont și se poate conecta. \emph{Utilizatorul} autentificat are acces la toate funcționalitățile de jucător. \emph{Organizatorul} este un utilizator care a creat un lobby (relație de generalizare) și are în plus cazurile din coloana dreaptă, valabile doar pentru lobby-urile lui. \emph{Planificatorul} este jobul programat care confirmă automat lobby-urile la termen. \emph{Serverul de email}, \emph{Open-Meteo} și \emph{procesatorul de plăți} sunt sisteme externe.
+
+\textbf{Relații.} „Vizualizare pagina de start” include afișarea vremii, pentru că widget-ul de vreme face parte din pagina de start. „Confirmare lobby” include calculul prețului final. „Penalizare automată” extinde cazurile în care un jucător sau organizatorul anulează după confirmare sau lipsește de la meci: se aplică doar în aceste condiții.
+
+% =====================================================================
+\subsection{Class Diagram}
+
+Aplicația are peste 200 de clase, așa că diagrama este împărțită pe cele două zone cu cea mai multă logică: lobby-urile cu plățile și ratingul cu evenimentele.
+
+\diagrama{clase-lobbies}{Diagrama de clase -- modulele \cod{lobbies} și \cod{payments}}{fig:clase-lobbies}
+
+\textbf{Descriere.} \cod{LobbyService} conține regulile lobby-urilor și lucrează cu entitățile \cod{Lobby}, \cod{LobbyPlayer} și \cod{JoinRequest}. Un lobby are mai mulți participanți și mai multe cereri (compoziție: participanții și cererile nu există fără lobby). Calculele pure sunt scoase în două clase fără stare, \cod{PriceCalculator} și \cod{LockDeadlineCalculator}, testate unitar fără bază de date. \cod{LobbyScheduler} apelează la fiecare minut \cod{processDeadlines()}. \cod{PaymentService} depinde doar de interfața \cod{PaymentProvider}; implementarea curentă este \cod{MockPaymentProvider}. Între module, legăturile sunt prin id (\cod{creatorId}, \cod{sportId}, \cod{userId}), nu prin referințe JPA.
+
+\diagrama{clase-ratings}{Diagrama de clase -- modulul \cod{ratings} și evenimentele din \cod{common.events}}{fig:clase-ratings}
+
+\textbf{Descriere.} Evenimentele sunt \cod{record}-uri Java imutabile, publicate de \cod{LobbyService}. \cod{RatingEventListener} le ascultă și apelează \cod{RatingService}, care creează un \cod{Review} automat (\cod{LATE\_CANCEL} sau \cod{NO\_SHOW}) și actualizează \cod{UserRatingStats}, tabelul de cache cu media și contoarele fiecărui jucător. Formulele sunt în \cod{RatingCalculator}:
+\[
+  \text{media}_{\text{nouă}} = \frac{\text{media}\cdot n + v}{n+1},
+  \qquad
+  \text{fiabilitate} = \frac{\text{prezențe}}{\text{prezențe} + 0{,}5\cdot\text{anulări târzii} + \text{absențe}}.
+\]
+\cod{ReviewService} validează review-urile date de jucători (doar după meci, doar între participanți prezenți) și le trimite tot la \cod{RatingService}.
+
+% =====================================================================
+\subsection{Sequence Diagram}
+
+\diagrama{secventa-acceptare}{Diagrama de secvență -- organizatorul acceptă o cerere de alăturare}{fig:secv-acceptare}
+
+\textbf{Explicație.} Cererea pleacă din pagina lobby-ului prin \cod{api/lobbies.js}. Filtrul JWT identifică utilizatorul, iar controller-ul transmite id-ul lui serviciului. \cod{LobbyService} încarcă lobby-ul și cererea, verifică regulile (doar organizatorul, doar cât lobby-ul este \cod{OPEN} și are locuri), salvează jucătorul și publică două evenimente. Răspunsul ajunge la client imediat. Ascultătorii rulează după salvarea tranzacției: chat-ul adaugă mesajul de sistem, iar modulul de notificări creează notificarea pentru jucător. \cod{LobbyService} nu știe de chat sau de notificări.
+
+\diagrama{secventa-confirmare}{Diagrama de secvență -- confirmarea automată a lobby-urilor}{fig:secv-confirmare}
+
+\textbf{Explicație.} La fiecare minut, \cod{LobbyScheduler} apelează \cod{processDeadlines()}. Pentru fiecare lobby deschis cu termenul trecut: dacă are minimul de jucători, se calculează prețul final și lobby-ul devine \cod{LOCKED}; dacă nu, rămâne deschis, iar la ora meciului se anulează automat. Apoi lobby-urile confirmate care au început de cel puțin 2 ore devin \cod{FINISHED}. Totul se execută într-o singură tranzacție; evenimentele sunt procesate după commit.
+
+% =====================================================================
+\subsection{Activity Diagram}
+
+\diagrama{activitate}{Diagrama de activitate -- ciclul unui meci}{fig:activitate}
+
+\textbf{Descriere.} Diagrama arată fluxul complet al unui meci, împărțit pe trei culoare: jucătorul, organizatorul și sistemul. Există două puncte de decizie. Primul aparține organizatorului, care acceptă sau refuză cererea după ce vede ratingul și fiabilitatea. Al doilea aparține sistemului, la termenul de confirmare: dacă minimul de jucători nu este atins, organizatorul poate anula fără penalizare (altfel lobby-ul se anulează automat la ora meciului). După confirmare, jucătorii plătesc, meciul are loc, organizatorul bifează prezența, sistemul penalizează absenții, iar jucătorii se evaluează reciproc.
+
+% =====================================================================
+\subsection{Component Diagram}
+
+\diagrama{componente}{Diagrama de componente}{fig:componente}
+
+\textbf{Rolul componentelor.}
+\begin{itemize}
+  \item \textbf{Frontend (React SPA)}: paginile din \cod{features/} afișează datele și trimit acțiunile; \cod{App.jsx} definește rutele, iar \cod{layout/} bara laterală, header-ul și navigarea pe mobil; toate apelurile trec prin \cod{api/*.js}, care adaugă token-ul și limba și tratează erorile.
+  \item \textbf{Spring Security}: verifică token-ul JWT la fiecare cerere și pune utilizatorul curent în context.
+  \item \textbf{Modulele backend}: fiecare modul este o componentă cu controller, service, repository, DTO-uri și entități proprii. Modulele din coloana dreaptă folosesc servicii externe.
+  \item \textbf{common}: tratarea erorilor, evenimentele dintre module, traducerile mesajelor (română și engleză), trimiterea emailurilor, filtrul JWT.
+  \item \textbf{Spring Data JPA și PostgreSQL}: persistența; schema este generată din entități.
+  \item \textbf{Servicii externe}: Google (verificarea token-ului de conectare), BNR (cursul pentru afișarea în EUR și USD), Open-Meteo (prognoza pe 5 zile), procesatorul de plăți (simulat) și serverul SMTP (emailuri de confirmare și resetare).
+\end{itemize}
+
+% =====================================================================
+\subsection{Package Diagram}
+
+\diagrama{pachete}{Diagrama de pachete -- modulele din \cod{ro.utcn.sportbuddy}}{fig:pachete}
+
+\textbf{Structură.} Fiecare modul este un pachet Java cu aceeași structură internă (\cod{model}, \cod{repository}, \cod{service}, \cod{controller}, \cod{dto}, \cod{seed}). Săgețile arată dependențele reale, extrase din importurile codului. Modulele de bază (\cod{users}, \cod{catalog}) nu depind de alte module de domeniu; cele de agregare (\cod{dashboard}, \cod{inbox}) citesc din mai multe module, dar nu sunt folosite de nimeni. Singura dependență în ambele sensuri este între \cod{lobbies} și \cod{ratings}: lista de participanți afișează ratingul, iar review-urile verifică participanții. Ea trece doar prin servicii, iar penalizările circulă prin evenimente, deci \cod{lobbies} nu apelează direct metodele de penalizare.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Pachet} & \textbf{Depinde de (pe lângă \cod{common})}\\
+\midrule
+\cod{auth} & \cod{users}\\
+\cod{users} & \cod{catalog}\\
+\cod{catalog} & --\\
+\cod{lobbies} & \cod{catalog}, \cod{users}, \cod{ratings}\\
+\cod{payments} & \cod{lobbies}\\
+\cod{ratings} & \cod{lobbies}, \cod{users}\\
+\cod{chat} & \cod{lobbies}, \cod{users}\\
+\cod{friends} & \cod{catalog}, \cod{lobbies}, \cod{ratings}, \cod{users}\\
+\cod{feed} & \cod{catalog}, \cod{ratings}, \cod{users}\\
+\cod{inbox} & \cod{chat}, \cod{friends}, \cod{lobbies}, \cod{users}\\
+\cod{notifications} & \cod{lobbies}, \cod{users}\\
+\cod{weather} & \cod{catalog}\\
+\cod{dashboard} & \cod{lobbies}, \cod{ratings}, \cod{users}\\
+\bottomrule
+\end{tabularx}
+}
+
+% =====================================================================
+\subsection{State Machine Diagram}
+
+\diagrama{stari-lobby}{Diagrama de stări -- \cod{Lobby} (\cod{LobbyStatus})}{fig:stari-lobby}
+
+\textbf{Explicație.} Un lobby se creează în starea \cod{OPEN}. Cât timp este deschis, jucătorii pot intra și ieși fără penalizare, iar prețul estimat se recalculează. Trece în \cod{LOCKED} la termenul de confirmare (dacă are minimul de jucători) sau când organizatorul confirmă manual; din acest moment prețul este fix, nu mai intră nimeni, iar ieșirea se penalizează cu un review de 2 stele. La 2 ore după ora de start, planificatorul îl trece în \cod{FINISHED}, când se poate salva prezența și se pot da review-uri. \cod{CANCELLED} se atinge prin anularea de către organizator (cu penalizare doar din \cod{LOCKED}) sau automat, dacă la ora meciului minimul nu a fost atins. \cod{FINISHED} și \cod{CANCELLED} sunt stări finale.
+
+\diagrama{stari-cerere}{Diagrama de stări -- cererea de alăturare (\cod{JoinRequestStatus})}{fig:stari-cerere}
+
+Cererea de alăturare începe în \cod{PENDING}; un utilizator nu poate avea două cereri în așteptare pentru același lobby. Organizatorul o acceptă (jucătorul devine \cod{LobbyPlayer} cu statusul \cod{JOINED}) sau o refuză, iar jucătorul o poate retrage. Toate cele trei stări de ieșire sunt finale.

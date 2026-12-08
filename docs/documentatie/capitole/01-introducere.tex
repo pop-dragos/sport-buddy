@@ -1,0 +1,23 @@
+\section{Introducere}
+
+Acest document prezintă scopul, arhitectura și elementele esențiale ale aplicației \numeAplicatie{}, dezvoltată de o echipă de trei studenți în cadrul disciplinei Inginerie Software. Sunt descrise cerințele funcționale și nonfuncționale, modelul aplicației prin diagrame UML, arhitectura pe straturi și pe module, șabloanele de proiectare folosite, detaliile de implementare și modul de lucru al echipei.
+
+\numeAplicatie{} este o aplicație web prin care utilizatorii găsesc parteneri pentru sporturi de echipă și individuale. Un utilizator alege orașul și sportul, vede într-un calendar ce meciuri (\emph{lobby-uri}) sunt organizate în fiecare zi, câți jucători sunt deja înscriși și de câți mai este nevoie, apoi cere să se alăture. Organizatorul aprobă cererile, iar după meci participanții își acordă note. Notele și fiabilitatea fiecărui jucător sunt vizibile înainte de alăturare, astfel încât fiecare să știe cu cine joacă.
+
+Aplicația este construită cu Java 21 și Spring Boot pe backend, React pe frontend și PostgreSQL ca bază de date. Proiectul respectă cerințele disciplinei prin:
+\begin{itemize}
+  \item o specificație clară a cerințelor (capitolele 3 și 4);
+  \item modelarea sistemului prin diagrame UML de cazuri de utilizare, clase, secvență, activitate, componente, pachete și stări (capitolul 5);
+  \item o arhitectură pe straturi, împărțită în module independente, care comunică prin servicii și evenimente (capitolul 6);
+  \item folosirea conștientă a unor șabloane de proiectare (capitolul 7);
+  \item teste unitare automate (270 de teste), integrare continuă cu GitHub Actions și un flux de lucru bazat pe Pull Request-uri (capitolele 8 și 9).
+\end{itemize}
+
+Termenii folosiți în tot documentul:
+\begin{description}[leftmargin=1.2cm,style=nextline]
+  \item[Lobby] un meci (eveniment sportiv) cu sport, oraș, teren, dată, oră și număr de locuri, la care se pot înscrie jucători.
+  \item[Organizator (gazdă)] utilizatorul care creează lobby-ul și decide cine intră.
+  \item[Confirmare (lock)] momentul în care lobby-ul se blochează: prețul pe jucător devine final și nu mai intră jucători noi.
+  \item[Termen de confirmare] data și ora la care lobby-ul se confirmă automat, calculate la creare.
+  \item[Fiabilitate] procentul care arată cât de des un jucător vine la meciurile la care s-a înscris.
+\end{description}

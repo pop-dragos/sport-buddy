@@ -1,0 +1,179 @@
+\section{Design Patterns Utilizate}
+
+% ATENTIE: in blocurile lstlisting folositi doar caractere ASCII (fara diacritice),
+% altfel pdfLaTeX da eroare. Comentariile din cod sunt traduse fara diacritice.
+
+\subsection{Lista pattern-urilor folosite}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Pattern} & \textbf{Tip} & \textbf{Unde apare}\\
+\midrule
+Arhitectură pe straturi / MVC & arhitectural & toate modulele: controller -- service -- repository; React ca \emph{view}\\
+Repository & arhitectural & interfețele \cod{*Repository} (Spring Data JPA)\\
+DTO (Data Transfer Object) & arhitectural & pachetele \cod{dto}, implementate ca \cod{record}\\
+Dependency Injection & creațional & toate serviciile primesc dependențele prin constructor\\
+Singleton & creațional & bean-urile Spring (o singură instanță pe aplicație)\\
+Strategy & comportamental & \cod{PaymentProvider} / \cod{MockPaymentProvider}\\
+Observer (publish--subscribe) & comportamental & evenimentele din \cod{common.events} și ascultătorii lor\\
+Chain of Responsibility & comportamental & lanțul de filtre Spring Security (\cod{JwtAuthFilter}, \cod{DevUserFilter})\\
+Facade & structural & \cod{DashboardService}, \cod{InboxService}, clientul \cod{api/http.js}\\
+Cache-aside & de performanță & \cod{WeatherService}, \cod{ExchangeRateService}, \cod{UserRatingStats}\\
+Gestionare centralizată a erorilor & arhitectural & \cod{ApiException} + \cod{GlobalExceptionHandler} (\cod{@RestControllerAdvice})\\
+Provider / Context (React) & frontend & \cod{AuthProvider}, \cod{CityProvider}, \cod{NavigationProvider}\\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection{Motivația utilizării fiecăruia}
+
+\begin{description}[style=nextline, leftmargin=0.6cm]
+  \item[Arhitectură pe straturi / MVC] Separă afișarea (React), intrarea HTTP (controller), regulile (service) și persistența (repository). Fiecare strat poate fi înțeles și testat separat, iar regulile de business nu se împrăștie prin controllere sau componente React.
+  \item[Repository] Ascunde detaliile SQL. Spring Data generează implementarea din numele metodei, iar serviciile pot fi testate cu repository-uri simulate (mock).
+  \item[DTO] JSON-ul trimis clientului nu coincide cu entitatea: de exemplu \cod{User} are hash-ul parolei, care nu trebuie să plece din server. DTO-urile ca \cod{record} sunt imutabile și scurte.
+  \item[Dependency Injection și Singleton] Spring creează o singură instanță pentru fiecare serviciu și o injectează prin constructor. Dependențele sunt explicite, iar în teste se pot da implementări false.
+  \item[Strategy] Procesatorul de plăți este interschimbabil: astăzi este simulat, mâine poate fi Stripe, fără nicio modificare în \cod{PaymentService}.
+  \item[Observer] Modulul \cod{lobbies} nu trebuie să știe de rating, chat sau notificări. El doar anunță ce s-a întâmplat, iar modulele interesate reacționează. Așa se evită dependențele circulare și se pot adăuga reacții noi (notificările au fost adăugate mai târziu) fără să se schimbe codul care publică.
+  \item[Chain of Responsibility] Fiecare filtru de securitate tratează o singură problemă (token JWT, utilizator simulat în \cod{dev}) și trimite cererea mai departe.
+  \item[Facade] Pagina de start are nevoie de date din patru module. \cod{DashboardService} le adună într-un singur răspuns, deci frontend-ul face un singur apel. În frontend, \cod{http.js} ascunde detaliile \cod{fetch}: token, limbă, erori, sesiune expirată.
+  \item[Cache-aside] Serviciile externe sunt lente și pot cădea. Rezultatul se păstrează în memorie un timp (30 de minute pentru vreme, 6 ore pentru curs), iar dacă serviciul nu răspunde se folosește ultima valoare bună.
+  \item[Gestionare centralizată a erorilor] Serviciile aruncă \cod{ApiException} cu un status HTTP și un cod; un singur handler o transformă într-un JSON uniform, tradus în limba cererii.
+  \item[Provider / Context] Utilizatorul conectat, orașul ales și navigarea sunt necesare în multe componente; contextul React le oferă fără a le trimite manual prin toate nivelurile.
+\end{description}
+
+\subsection{Exemple din cod}
+
+\paragraph{Strategy -- plata.}
+Interfața definește operația, implementarea simulată o realizează, iar serviciul depinde doar de interfață:
+
+\begin{lstlisting}[style=java]
+public interface PaymentProvider {
+    String name();
+    PaymentResult charge(BigDecimal amount, String currency, String cardNumber);
+    record PaymentResult(boolean success, String reference) {}
+}
+
+// in PaymentService.pay(...)
+BigDecimal amount = BigDecimal.valueOf(lobby.finalPrice());
+PaymentResult result = paymentProvider.charge(amount, "RON", req.cardNumber());
+payment.setProvider(paymentProvider.name());
+payment.setStatus(result.success() ? PaymentStatus.PAID : PaymentStatus.FAILED);
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.9cm and 1.4cm]
+  \node[umlclass=4.2cm] (ps) {\umltitle{PaymentService}\nodepart{second}- paymentProvider\nodepart{third}+ pay(userId, req)};
+  \node[umlclass=4.6cm, right=of ps] (pp) {\umlstereo{interface}{PaymentProvider}\nodepart{second}~\nodepart{third}+ charge(amount, currency, card)};
+  \node[umlclass=4.2cm, below=of pp] (mp) {\umltitle{MockPaymentProvider}\nodepart{second}~\nodepart{third}+ charge(...)};
+  \node[umlclass=4.2cm, left=of mp, dashed] (sp) {\umltitle{StripePaymentProvider}\nodepart{second}\textit{(extindere posibilă)}\nodepart{third}+ charge(...)};
+  \draw[assoc, ->] (ps) -- (pp);
+  \draw[realize] (mp) -- (pp);
+  \draw[realize] (sp.north east) -- (pp.south west);
+\end{tikzpicture}
+\caption{Pattern-ul Strategy aplicat plății}
+\end{figure}
+
+\paragraph{Observer -- evenimente între module.}
+\cod{LobbyService} publică evenimentul, iar \cod{RatingEventListener} reacționează după salvarea tranzacției:
+
+\begin{lstlisting}[style=java]
+// common/events
+public record PlayerCancelledEvent(Long lobbyId, Long userId, boolean late) {}
+
+// lobbies/service/LobbyService (subiectul)
+events.publishEvent(new PlayerCancelledEvent(lobbyId, userId, late));
+
+// ratings/service/RatingEventListener (observatorul)
+@TransactionalEventListener(fallbackExecution = true)
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void onPlayerCancelled(PlayerCancelledEvent event) {
+    if (event.late()) {
+        ratingService.applyLateCancel(event.lobbyId(), event.userId());
+    }
+}
+\end{lstlisting}
+
+\paragraph{Repository -- interogări derivate din numele metodei.}
+
+\begin{lstlisting}[style=java]
+public interface LobbyRepository extends JpaRepository<Lobby, Long> {
+    // pentru job: lobby-urile cu termenul de confirmare trecut
+    List<Lobby> findByStatusAndLockDeadlineLessThanEqual(LobbyStatus status, LocalDateTime time);
+    // pentru agenda: lobby-urile create de un utilizator
+    List<Lobby> findByCreatorIdOrderByStartAtDesc(Long creatorId);
+}
+\end{lstlisting}
+
+\paragraph{Facade -- pagina de start.}
+
+\begin{lstlisting}[style=java]
+public DashboardDto getHome(Long userId, Long cityId) {
+    List<LobbySummary> upcoming = lobbyService.myLobbies(userId, "UPCOMING");
+    return new DashboardDto(
+            upcoming.isEmpty() ? null : upcoming.get(0),     // urmatorul meci
+            lobbyService.todo(userId),                       // de facut
+            recommended(userId, cityId),                     // recomandate
+            ratingService.getTopPlayers(TOP_PLAYERS_LIMIT),  // top jucatori
+            userService.getMe(userId).profileCompletion());  // profil
+}
+\end{lstlisting}
+
+\paragraph{Chain of Responsibility -- filtrul JWT.}
+
+\begin{lstlisting}[style=java]
+protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                FilterChain chain) throws ServletException, IOException {
+    String header = request.getHeader("Authorization");
+    if (header != null && header.startsWith("Bearer ")) {
+        // tokenul trebuie emis dupa ultima schimbare de parola
+        jwtService.parseSession(header.substring(7))
+                .filter(s -> userService.isSessionValid(s.userId(), s.version()))
+                .ifPresent(s -> SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken(s.userId(), null, List.of())));
+    }
+    chain.doFilter(request, response);   // urmatorul filtru din lant
+}
+\end{lstlisting}
+
+\paragraph{Cache-aside -- prognoza meteo.}
+
+\begin{lstlisting}[style=java]
+CachedForecast cached = cache.get(city.id());
+if (cached != null && cached.fetchedAt().plus(CACHE_TTL).isAfter(now)) {
+    return cached.days();                       // din memorie
+}
+try {
+    OpenMeteoResponse response = openMeteoClient.fetchDaily(city.latitude(), city.longitude(), MAX_DAYS);
+    List<DayForecastDto> days = toDays(response);
+    cache.put(city.id(), new CachedForecast(days, now));
+    return days;
+} catch (RuntimeException e) {
+    if (cached != null) return cached.days();   // ultima valoare buna
+    throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "WEATHER_UNAVAILABLE", "...");
+}
+\end{lstlisting}
+
+\paragraph{Facade în frontend -- clientul HTTP.}
+
+\begin{lstlisting}
+export async function http(path, options = {}) {
+  const token = path.startsWith('/auth/') ? null : getToken()
+  const res = await fetch('/api' + path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      'Accept-Language': getLang(),
+    },
+  })
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})))
+  return res.status === 204 ? null : res.json()
+}
+
+// api/lobbies.js: fiecare pagina apeleaza functii, nu fetch direct
+export function getLobbiesForDay(cityId, sportId, date) {
+  return http(`/lobbies?cityId=${cityId}&sportId=${sportId}&date=${date}`)
+}
+\end{lstlisting}

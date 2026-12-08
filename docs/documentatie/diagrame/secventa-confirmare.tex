@@ -1,0 +1,53 @@
+% Diagrama de secventa: confirmarea automata a lobby-urilor (jobul care ruleaza la fiecare minut).
+% Pozitiile liniilor de viata (x): T=0, S=3.0, R=6.2, P=9.4, E=12.4, L=15.2
+\begin{tikzpicture}
+  \foreach \x/\name/\lbl in {0/T/{:LobbyScheduler}, 3.0/S/{:LobbyService}, 6.2/R/{:LobbyRepository,\\LobbyPlayerRepo.},
+                             9.4/P/{:PriceCalculator}, 12.4/E/{Spring\\Events}, 15.2/L/{:ChatEventListener,\\:NotificationEv.}} {
+    \node[lifehead, minimum width=2.4cm] (h\name) at (\x,0) {\lbl};
+    \draw[lifeline] (h\name.south) -- (\x,-11.6);
+  }
+
+  % ---------- activari ----------
+  \node[activation, fit={(0,-1.0) (0,-10.4)}] {};
+  \node[activation, fit={(3.0,-1.0) (3.0,-10.2)}] {};
+  \node[activation, fit={(15.2,-10.9) (15.2,-11.4)}] {};
+
+  % ---------- mesaje ----------
+  \draw[msg] (0.11,-1.0) -- node[msglabel] {processDeadlines()} (2.89,-1.0);
+  \draw[msg] (3.11,-1.6) -- node[msglabel] {lobby-uri \cod{OPEN} cu termenul trecut} (6.2,-1.6);
+  \draw[ret] (6.2,-2.1) -- node[msglabel] {List<Lobby>} (3.11,-2.1);
+
+  % ---------- loop ----------
+  \draw[thick, black!70] (1.6,-2.5) rectangle (14.0,-8.7);
+  \node[draw, black!70, fill=white, anchor=north west, font=\scriptsize\bfseries] at (1.6,-2.5) {loop};
+  \node[anchor=north west, font=\scriptsize] at (2.4,-2.55) {[pentru fiecare lobby găsit]};
+
+  % ---------- alt ----------
+  \draw[thick, black!70] (1.8,-3.0) rectangle (13.8,-8.5);
+  \node[draw, black!70, fill=white, anchor=north west, font=\scriptsize\bfseries] at (1.8,-3.0) {alt};
+  \node[anchor=north west, font=\scriptsize] at (2.5,-3.05) {[locuri ocupate $\geq$ minPlayers]};
+
+  \draw[msg] (3.11,-3.8) -- node[msglabel] {jucătorii \cod{JOINED}} (6.2,-3.8);
+  \draw[ret] (6.2,-4.3) -- node[msglabel] {playerIds} (3.11,-4.3);
+  \draw[msg] (3.11,-4.9) -- node[msglabel] {pricePerPlayer(fieldCost, ocupate)} (9.4,-4.9);
+  \draw[ret] (9.4,-5.4) -- node[msglabel] {preț final = $\lceil$cost / ocupate$\rceil$} (3.11,-5.4);
+  \draw[msg] (3.11,-5.8) -- ++(0.6,0) -- ++(0,-0.35) -- (3.11,-6.15);
+  \node[anchor=west, font=\scriptsize] at (3.8,-6.0) {status = \cod{LOCKED}, finalPricePerPlayer};
+  \draw[msg] (3.11,-6.6) -- node[msglabel, pos=0.6] {publishEvent(LobbyLockedEvent)} (12.4,-6.6);
+
+  \draw[black!70, dashed] (1.8,-6.95) -- (13.8,-6.95);
+  \node[anchor=north west, font=\scriptsize] at (2.5,-7.0) {[minim neatins și a venit ora meciului]};
+  \draw[msg] (3.11,-7.5) -- ++(0.6,0) -- ++(0,-0.35) -- (3.11,-7.85);
+  \node[anchor=west, font=\scriptsize] at (3.8,-7.7) {status = \cod{CANCELLED}};
+  \draw[msg] (3.11,-8.2) -- node[msglabel, pos=0.6] {publishEvent(LobbyCancelledEvent)} (12.4,-8.2);
+
+  % ---------- lobby-uri incheiate ----------
+  \draw[msg] (3.11,-9.3) -- node[msglabel] {lobby-uri \cod{LOCKED} începute de 2 ore} (6.2,-9.3);
+  \draw[ret] (6.2,-9.75) -- node[msglabel] {List<Lobby>} (3.11,-9.75);
+  \draw[msg] (3.11,-9.9) -- ++(0.6,0) -- ++(0,-0.3) -- (3.11,-10.2);
+  \node[anchor=west, font=\scriptsize] at (3.8,-10.05) {status = \cod{FINISHED}};
+
+  % ---------- dupa commit ----------
+  \draw[msg] (12.4,-10.9) -- node[msglabel, align=center] {după commit: onLobbyLocked(e) /\\onLobbyCancelled(e)} (15.09,-10.9);
+  \node[anchor=north east, font=\scriptsize, align=right] at (15.0,-11.1) {mesaj de sistem în chat,\\notificări pentru participanți};
+\end{tikzpicture}

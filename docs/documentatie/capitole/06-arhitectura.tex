@@ -1,0 +1,112 @@
+\section{Arhitectura Sistemului}
+
+\subsection{Prezentare generală a arhitecturii}
+
+\numeAplicatie{} folosește o arhitectură client--server în trei niveluri:
+\begin{enumerate}
+  \item \textbf{Clientul}: o aplicație React de tip SPA, care rulează în browser. Ea afișează datele și trimite acțiunile utilizatorului, fără reguli de business.
+  \item \textbf{Serverul}: o aplicație Spring Boot care expune un API REST sub \cod{/api}. Aici sunt toate regulile: prețuri, termene, penalizări, permisiuni.
+  \item \textbf{Baza de date}: PostgreSQL, accesată doar de server, prin Spring Data JPA.
+\end{enumerate}
+
+Serverul este un \emph{monolit modular}: o singură aplicație, împărțită în 13 module de domeniu (\cod{auth}, \cod{users}, \cod{friends}, \cod{feed}, \cod{catalog}, \cod{lobbies}, \cod{payments}, \cod{ratings}, \cod{chat}, \cod{inbox}, \cod{notifications}, \cod{weather}, \cod{dashboard}) și un modul comun (\cod{common}). Fiecare modul are propriile tabele, iar modulele comunică doar prin serviciile publice ale celorlalte module și prin evenimente.
+
+În dezvoltare, serverul Vite al frontend-ului (portul 5173) trimite cererile \cod{/api} către backend (portul 8080), deci browserul vede o singură adresă. Cu Docker Compose, cele trei procese (bază de date, backend, frontend) pornesc ca trei containere.
+
+\subsection{Straturi (layered architecture)}
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[layer/.style={rectangle, draw=umlline, thick, fill=umlfill, minimum width=11cm,
+                    minimum height=0.95cm, align=center, font=\small},
+                    side/.style={font=\scriptsize, align=left, text width=4.2cm, anchor=west}]
+  \node[layer] (l1) at (0,0)    {\textbf{Prezentare} -- React: \cod{features/}, \cod{layout/}, \cod{shared/}};
+  \node[layer] (l2) at (0,-1.4) {\textbf{Client API} -- \cod{api/<modul>.js}, \cod{http.js}};
+  \node[layer, fill=umlline!20] (l3) at (0,-2.8) {\textbf{Controller} -- \cod{@RestController}, validare, \cod{CurrentUser}};
+  \node[layer, fill=umlline!20] (l4) at (0,-4.2) {\textbf{Service} -- reguli de business, tranzacții, evenimente};
+  \node[layer, fill=umlline!20] (l5) at (0,-5.6) {\textbf{Repository} -- interfețe Spring Data JPA};
+  \node[layer, fill=umlline!20] (l6) at (0,-7.0) {\textbf{Model} -- entități JPA (tabele)};
+  \node[layer, fill=umlgray] (l7) at (0,-8.4) {\textbf{PostgreSQL}};
+  \foreach \a/\b in {l1/l2,l2/l3,l3/l4,l4/l5,l5/l6,l6/l7} { \draw[->, thick] (\a) -- (\b); }
+  \node[side] at (5.8,-0.7) {frontend\\(browser)};
+  \node[side] at (5.8,-4.9) {backend\\(Spring Boot)};
+  \draw[thick] (5.6,0.4) -- (5.6,-1.8);
+  \draw[thick] (5.6,-2.4) -- (5.6,-7.4);
+  \node[font=\scriptsize, fill=white] at (0,-2.1) {HTTP / JSON, token JWT};
+  \node[font=\scriptsize, anchor=east] at (-5.6,-3.5) {DTO};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Straturile aplicației}\label{fig:straturi}
+\end{figure}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Strat} & \textbf{Rol} & \textbf{Nu are voie}\\
+\midrule
+\cod{model} & clasele care devin tabele (entități JPA) & să conțină logică\\
+\cod{repository} & citirea și scrierea în baza de date & să conțină logică\\
+\cod{service} & regulile aplicației: preț, termene, penalizări, permisiuni & să știe de HTTP\\
+\cod{controller} & adresa HTTP; validează forma datelor, ia utilizatorul curent și apelează serviciul & să conțină reguli sau să apeleze direct un repository\\
+\cod{dto} & forma JSON-ului primit sau trimis (de exemplu fără parolă) & --\\
+\cod{seed} & date de test la pornire, doar pe profilul \cod{dev} și doar dacă tabela e goală & --\\
+\bottomrule
+\end{tabularx}
+}
+
+Drumul unei cereri este întotdeauna: pagina React $\rightarrow$ \cod{api/<modul>.js} $\rightarrow$ controller $\rightarrow$ service $\rightarrow$ repository $\rightarrow$ PostgreSQL, apoi înapoi ca JSON.
+
+\subsection{Module și interacțiuni}
+
+Regulile de interacțiune dintre module, stabilite de echipă la începutul proiectului:
+\begin{enumerate}
+  \item Un modul nu importă \cod{model} sau \cod{repository} din alt modul. Datele altui modul se cer prin serviciul lui (de exemplu \cod{lobbies} află numele terenului prin \cod{CatalogService}, iar \cod{feed} numele autorilor prin \cod{UserService}).
+  \item Legăturile dintre tabelele unor module diferite se fac doar prin id (\cod{userId}, \cod{cityId}), fără relații JPA (\cod{@ManyToOne}).
+  \item Când un modul trebuie să reacționeze la ce se întâmplă în altul, se folosesc evenimente din \cod{common.events}, nu apeluri directe.
+\end{enumerate}
+
+Evenimentele folosite:
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Eveniment} & \textbf{Publicat de} & \textbf{Ascultat de / efect}\\
+\midrule
+\cod{PlayerJoinedEvent} & \cod{lobbies} & \cod{chat}: mesaj de sistem\\
+\cod{JoinRequestedEvent} & \cod{lobbies} & \cod{notifications}: notificare pentru organizator\\
+\cod{JoinRequestDecidedEvent} & \cod{lobbies} & \cod{notifications}: acceptat / refuzat\\
+\cod{LobbyLockedEvent} & \cod{lobbies} & \cod{chat}, \cod{notifications}: lobby confirmat\\
+\cod{PlayerCancelledEvent} & \cod{lobbies} & \cod{ratings}: review de 2 stele dacă e târziu; \cod{chat}\\
+\cod{LobbyCancelledEvent} & \cod{lobbies} & \cod{ratings}: penalizarea organizatorului; \cod{chat}, \cod{notifications}\\
+\cod{AttendanceSavedEvent} & \cod{lobbies} & \cod{ratings}: prezențe și review-uri \cod{NO\_SHOW}\\
+\cod{FriendRequestedEvent} & \cod{friends} & \cod{notifications}: cerere de prietenie\\
+\cod{FriendAcceptedEvent} & \cod{friends} & \cod{notifications}: cerere acceptată\\
+\bottomrule
+\end{tabularx}
+}
+
+Ascultătorii folosesc \cod{@TransactionalEventListener}: rulează doar după ce acțiunea care a publicat evenimentul a fost salvată, fiecare în propria tranzacție. Astfel, o anulare care eșuează nu produce o penalizare, iar o eroare în chat nu anulează acțiunea principală.
+
+\subsection{Justificarea alegerii tehnologiei}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Componentă} & \textbf{Alegere} & \textbf{Motiv}\\
+\midrule
+Limbaj backend & Java 21 & studiat la facultate; tipuri stricte; \cod{record}-uri pentru DTO-uri și evenimente\\
+Framework & Spring Boot 4 & injectare de dependențe, securitate, validare, tranzacții, evenimente și joburi programate incluse\\
+Persistență & Spring Data JPA & interogări generate din numele metodelor; schema generată din entități\\
+Bază de date & PostgreSQL & relațională, gratuită, cu chei unice compuse și tranzacții\\
+Autentificare & JWT + BCrypt & fără sesiuni pe server; standard pentru API-uri REST\\
+Frontend & React 19 + Vite & componente reutilizabile, pornire și reîncărcare rapide\\
+Rutare & React Router & URL-uri pentru fiecare pagină (lobby, profil, conversație)\\
+Limbaj frontend & JavaScript, CSS simplu & curbă de învățare mică pentru toți membrii echipei\\
+Chat & polling HTTP la 3 s & simplu de implementat și de testat; suficient pentru localhost\\
+Vreme & Open-Meteo & gratuit, fără cheie de API\\
+Rulare & Docker Compose & o singură comandă pornește baza de date, backend-ul și frontend-ul\\
+CI & GitHub Actions & compilare și teste la fiecare Pull Request\\
+\bottomrule
+\end{tabularx}
+}

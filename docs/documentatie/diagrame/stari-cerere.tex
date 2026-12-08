@@ -1,0 +1,17 @@
+% Diagrama de stari: cererea de alaturare (enum JoinRequestStatus).
+\begin{tikzpicture}
+  \node[startnode] (s) at (0,0) {};
+  \node[state] (pend) at (3.0,0) {\textbf{PENDING}};
+  \node[state] (acc)  at (8.6,1.4) {\textbf{ACCEPTED}};
+  \node[state] (rej)  at (8.6,0)   {\textbf{REJECTED}};
+  \node[state] (wd)   at (8.6,-1.4) {\textbf{WITHDRAWN}};
+  \node[endnode] (e) at (11.4,0) {};
+
+  \draw[trans] (s) -- node[translabel, above] {requestToJoin()} (pend);
+  \draw[trans] (pend.north east) -- node[translabel, sloped, above] {organizatorul acceptă} (acc.west);
+  \draw[trans] (pend) -- node[translabel, above] {organizatorul refuză} (rej);
+  \draw[trans] (pend.south east) -- node[translabel, sloped, below] {jucătorul retrage} (wd.west);
+  \draw[trans] (acc.east) -- (e);
+  \draw[trans] (rej.east) -- (e);
+  \draw[trans] (wd.east) -- (e);
+\end{tikzpicture}

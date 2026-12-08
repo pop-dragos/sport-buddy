@@ -1,0 +1,92 @@
+% Diagrama de clase: modulele lobbies si payments.
+% Atribute: - privat, + public. Metodele sunt cele din cod (parametrii scurtati).
+\begin{tikzpicture}[node distance=1.1cm and 1.0cm]
+  % ---------- coloana 1 ----------
+  \node[umlclass=4.3cm] (sched) at (0,0) {
+    \umltitle{LobbyScheduler}
+    \nodepart{second} - lobbyService: LobbyService
+    \nodepart{third} + processDeadlines(): void\\ \quad\textit{@Scheduled la 60 s}
+  };
+  \node[umlclass=4.3cm, below=of sched] (price) {
+    \umltitle{PriceCalculator}
+    \nodepart{second} \textit{(fără stare)}
+    \nodepart{third} + occupiedSlots(guests, joined): int\\
+                     + pricePerPlayer(cost, players): BigDecimal
+  };
+  \node[umlclass=4.3cm, below=of price] (deadline) {
+    \umltitle{LockDeadlineCalculator}
+    \nodepart{second} + MIN\_TIME\_BEFORE\_START = 3h
+    \nodepart{third} + deadline(now, startAt): LocalDateTime\\
+                     + isValidStart(now, startAt): boolean
+  };
+  \node[umlclass=4.3cm, below=of deadline] (jr) {
+    \umltitle{JoinRequest}
+    \nodepart{second} - id: Long\\ - lobbyId: Long\\ - userId: Long\\
+                      - status: JoinRequestStatus\\ - createdAt, decidedAt: Instant
+    \nodepart{third} \textit{getteri / setteri}
+  };
+
+  % ---------- coloana 2 ----------
+  \node[umlclass=4.6cm] (svc) at (5.6,0) {
+    \umltitle{LobbyService}
+    \nodepart{second} - lobbyRepository\\ - lobbyPlayerRepository\\ - joinRequestRepository\\
+                      - priceCalculator, deadlineCalculator\\ - catalogService, userService\\ - ratingService\\ - events: ApplicationEventPublisher
+    \nodepart{third} + create(userId, req): LobbyDetails\\
+                     + requestToJoin(lobbyId, userId)\\
+                     + acceptRequest(lobbyId, reqId, userId)\\
+                     + rejectRequest(lobbyId, reqId, userId)\\
+                     + leave(lobbyId, userId): LeaveResult\\
+                     + lock(lobbyId, userId): LobbyDetails\\
+                     + cancel(lobbyId, userId): LeaveResult\\
+                     + processDeadlines(): void\\
+                     + saveAttendance(lobbyId, userId, req)\\
+                     + listForDay(cityId, sportId, date, userId)\\
+                     + paymentTarget(lobbyId, userId)\\
+                     + markPaidOnline(lobbyId, userId)
+  };
+  \node[umlclass=4.6cm, below=1.4cm of svc] (lobby) {
+    \umltitle{Lobby}
+    \nodepart{second} - id: Long\\ - creatorId, sportId, cityId, fieldId: Long\\
+                      - startAt: LocalDateTime\\ - capacity, minPlayers: Integer\\
+                      - fieldCost: BigDecimal\\ - guestCount: Integer\\
+                      - status: LobbyStatus\\ - lockDeadline, lockedAt: LocalDateTime\\
+                      - finalPricePerPlayer: BigDecimal\\ - attendanceSaved: boolean
+    \nodepart{third} \textit{getteri / setteri}
+  };
+
+  % ---------- coloana 3 ----------
+  \node[umlclass=4.3cm] (pay) at (11.0,0) {
+    \umltitle{PaymentService}
+    \nodepart{second} - paymentRepository\\ - paymentProvider: PaymentProvider\\ - lobbyService: LobbyService
+    \nodepart{third} + pay(userId, req): PaymentResponse\\ + history(userId): List
+  };
+  \node[umlclass=4.3cm, below=of pay] (prov) {
+    \umlstereo{interface}{PaymentProvider}
+    \nodepart{second} \textit{(fără atribute)}
+    \nodepart{third} + name(): String\\ + charge(amount, currency, card): PaymentResult
+  };
+  \node[umlclass=4.3cm, below=of prov] (mock) {
+    \umltitle{MockPaymentProvider}
+    \nodepart{second} - DECLINED\_CARD = 4000...0002
+    \nodepart{third} + name(): String\\ + charge(amount, currency, card): PaymentResult
+  };
+  \node[umlclass=4.3cm, below=of mock] (lp) {
+    \umltitle{LobbyPlayer}
+    \nodepart{second} - id: Long\\ - lobbyId, userId: Long\\ - status: PlayerStatus\\
+                      - paymentMethod: PaymentMethod\\ - paid: boolean\\ - joinedAt, cancelledAt: Instant
+    \nodepart{third} \textit{getteri / setteri}
+  };
+
+  % ---------- relatii ----------
+  \draw[depend] (sched.east) -- node[msglabel] {apelează} (svc.west |- sched.east);
+  \draw[depend] (svc.west |- price.east) -- node[msglabel] {folosește} (price.east);
+  \draw[depend] (svc.west |- deadline.east) -- node[msglabel] {folosește} (deadline.east);
+  \draw[assoc] (svc.south) -- node[right, font=\scriptsize] {gestionează} (lobby.north);
+  \draw[depend] (pay.west) -- node[msglabel] {paymentTarget()} (svc.east |- pay.west);
+  \draw[assoc, ->] (pay.south) -- node[right, font=\scriptsize] {1} (prov.north);
+  \draw[realize] (mock.north) -- (prov.south);
+  \draw[compose] (lobby.east |- lp.west) -- node[pos=0.15, above, font=\scriptsize] {1}
+                                          node[pos=0.85, above, font=\scriptsize] {0..*} (lp.west);
+  \draw[compose] (lobby.west |- jr.east) -- node[pos=0.15, above, font=\scriptsize] {1}
+                                          node[pos=0.85, above, font=\scriptsize] {0..*} (jr.east);
+\end{tikzpicture}

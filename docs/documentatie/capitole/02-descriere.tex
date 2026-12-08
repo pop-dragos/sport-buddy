@@ -1,0 +1,44 @@
+\section{Descrierea proiectului}
+
+\subsection{Tema proiectului}
+
+Tema proiectului este realizarea unei platforme web pentru organizarea meciurilor sportive amatoare. Aplicația acoperă tot ciclul unui meci: găsirea unui lobby după oraș, sport și zi, cererea de alăturare și aprobarea ei de către organizator, confirmarea automată la un termen calculat, împărțirea costului terenului între jucători, plata (la fața locului sau online, simulată), marcarea prezenței după meci și evaluarea reciprocă a jucătorilor cu stele.
+
+Pe lângă fluxul principal, aplicația are o componentă socială: prieteni, mesaje directe, chat în fiecare lobby, un feed al comunității cu postări, like-uri și comentarii, notificări în aplicație și o pagină de start personalizată, cu vremea pe 5 zile și recomandări de meciuri.
+
+Sunt incluse 12 sporturi (Fotbal, Baschet, Tenis, Padel, Volei, Handbal, Badminton, Tenis de masă, Squash, Alergare, Ciclism, Înot) și peste 100 de orașe din România, fiecare cu terenurile lui.
+
+\subsection{Context și motivație}
+
+Organizarea unui meci amator se face de obicei prin grupuri de mesagerie: cineva rezervă terenul, scrie în grup și așteaptă să se strângă suficienți jucători. Modul acesta are câteva probleme cunoscute:
+\begin{itemize}
+  \item jucătorii noi într-un oraș nu au acces la aceste grupuri;
+  \item organizatorul nu știe dinainte dacă cei care se înscriu chiar vin, iar anulările de ultim moment îl lasă cu terenul plătit și echipa incompletă;
+  \item împărțirea costului se calculează manual și se schimbă de fiecare dată când cineva intră sau iese;
+  \item nu există o evidență a seriozității jucătorilor.
+\end{itemize}
+
+\numeAplicatie{} rezolvă aceste probleme printr-un set de reguli clare: termen de confirmare după care prețul devine final, penalizări automate pentru anulările târzii și absențe, un rating vizibil înainte de alăturare și un procent de fiabilitate calculat din istoric.
+
+\subsection{Obiective}
+
+\begin{enumerate}
+  \item Găsirea rapidă a unui meci: din oraș și sport se ajunge într-un calendar lunar care arată zilele cu meciuri, apoi lista meciurilor zilei, cu locuri libere și nivelul mediu.
+  \item Încredere între jucători: rating cu stele și fiabilitate, calculate automat și afișate pe lista de participanți.
+  \item Costuri transparente: preț estimat cât timp lobby-ul este deschis și preț final, fix, după confirmare.
+  \item Reguli de anulare corecte și automate, fără intervenția unui administrator.
+  \item Comunicare în aplicație: chat de lobby, mesaje directe, notificări.
+  \item O arhitectură modulară, ușor de explicat și de testat, care permite lucrul în paralel al celor trei membri ai echipei.
+\end{enumerate}
+
+\subsection{Cerințe generale}
+
+\begin{itemize}
+  \item Aplicație web de tip SPA (Single Page Application), accesibilă din browser, pe calculator și pe telefon.
+  \item Backend REST care expune date în format JSON și păstrează toate regulile de business.
+  \item Autentificare cu cont propriu (email și parolă) sau cu Google; conectarea cu iCloud este simulată.
+  \item Interfață în limba română și engleză, cu temă luminoasă și întunecată.
+  \item Date persistente într-o bază de date relațională (PostgreSQL).
+  \item Integrare cu servicii externe: prognoza meteo (Open-Meteo), cursul valutar (BNR), email (SMTP) și un procesator de plăți simulat.
+  \item Rulare locală simplă: manual (JDK, Node.js, PostgreSQL) sau cu o singură comandă prin Docker Compose.
+\end{itemize}

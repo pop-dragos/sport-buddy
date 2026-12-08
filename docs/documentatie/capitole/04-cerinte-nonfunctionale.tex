@@ -1,0 +1,60 @@
+\section{Cerințe nonfuncționale}
+
+\subsection{Performanță}
+
+\begin{itemize}
+  \item Paginile principale trebuie să se încarce în sub o secundă pe localhost. Pagina de start primește toate widget-urile printr-un singur apel (\cod{GET /api/dashboard/home}), nu prin cinci apeluri separate.
+  \item Ratingul unui jucător se citește dintr-un tabel de cache (\cod{user\_rating\_stats}), actualizat la fiecare review nou, ca lista de participanți să nu recalculeze media din toate review-urile.
+  \item Prognoza meteo este păstrată în memorie 30 de minute pentru fiecare oraș, iar cursul BNR 6 ore, astfel încât serviciile externe să fie apelate rar. Dacă un serviciu extern nu răspunde, se folosește ultima valoare bună.
+  \item Chat-ul cere doar mesajele noi (parametrul \cod{after}, id-ul ultimului mesaj primit), la fiecare 3 secunde, deci un apel obișnuit întoarce o listă goală sau foarte scurtă.
+  \item Câmpurile \cod{sportId} și \cod{cityId} sunt păstrate și în lobby (nu doar în teren), ca listarea pe oraș, sport și zi să fie o singură interogare.
+  \item Pagina de prezentare este încărcată separat (\emph{lazy loading}), ca să nu mărească pachetul JavaScript al aplicației.
+\end{itemize}
+
+\subsection{Securitate}
+
+\begin{itemize}
+  \item Parolele sunt salvate doar ca hash BCrypt. Politica de parolă (minimum 8 caractere, cel puțin o literă și o cifră) se verifică în backend la creare, resetare și schimbare.
+  \item Autentificarea este fără stare (\emph{stateless}), cu token JWT semnat, trimis în antetul \cod{Authorization: Bearer}. Toate rutele, cu excepția celor de autentificare, a catalogului și a pozelor de profil, cer autentificare.
+  \item La resetarea parolei, toate sesiunile vechi sunt invalidate.
+  \item Linkurile din email (confirmare cont, resetare parolă, schimbare email) au token-uri de unică folosință, cu termen de expirare, iar trimiterea lor este limitată la un email pe minut pentru același cont.
+  \item Răspunsurile la „Ai uitat parola?” și „Retrimite confirmarea” nu dezvăluie dacă un email are cont.
+  \item Conectarea cu Google verifică semnătura token-ului primit de la Google pe server.
+  \item Autorizarea se face în servicii: doar organizatorul poate accepta cereri, confirma sau anula un lobby; doar participanții pot citi și scrie în chat-ul lobby-ului; mesajele directe sunt permise doar între prieteni.
+  \item Erorile sunt tratate central (\cod{GlobalExceptionHandler}) și întorc un JSON cu un cod și un mesaj, fără detalii interne.
+  \item Fișierele secrete (\cod{application-local.properties}, \cod{.env}) nu sunt urcate în Git; există fișiere \cod{.example} cu valori de completat.
+  \item Poza de profil este limitată la 2~MB și la formate de imagine.
+\end{itemize}
+
+\subsection{Scalabilitate}
+
+\begin{itemize}
+  \item Backend-ul nu păstrează sesiuni în memorie (JWT), deci pot rula mai multe instanțe în spatele unui load balancer.
+  \item Modulele comunică prin servicii și prin evenimente, fără relații JPA între ele. Un modul poate fi mutat mai târziu într-un serviciu separat fără să schimbe celelalte module.
+  \item Procesatorul de plăți este ascuns în spatele interfeței \cod{PaymentProvider}; un procesator real (de exemplu Stripe) se adaugă cu o clasă nouă.
+  \item Chat-ul folosește interogare periodică (polling), suficientă pentru un număr mic de utilizatori; la o scară mai mare se poate înlocui cu WebSocket fără schimbarea modelului de date.
+  \item Baza de date are indecși și chei unice compuse pe perechile folosite des (lobby--utilizator, utilizator--sport, postare--utilizator).
+\end{itemize}
+
+\subsection{Usability}
+
+\begin{itemize}
+  \item Interfață curată, alb-negru cu accente de culoare, fontul Inter, iconițe liniare; fiecare sport are culoarea lui.
+  \item Temă luminoasă (implicită), întunecată sau după sistem; limba română sau engleză; moneda de afișare RON, EUR sau USD.
+  \item Design adaptiv: pe ecrane înguste bara laterală devine o bară de navigare jos.
+  \item Mesajele de eroare apar sub câmpul greșit, în limba aleasă. Textele sunt simple și directe, fără emoji.
+  \item Informațiile importante sunt vizibile acolo unde se ia decizia: ratingul și fiabilitatea pe lista de participanți, prețul estimat și cel cu lobby-ul plin pe pagina lobby-ului, avertismentul de penalizare înainte de o anulare târzie.
+  \item Numărul de lucruri de făcut (cereri de aprobat, review-uri de dat, mesaje necitite, notificări) apare ca insignă în meniu.
+\end{itemize}
+
+\subsection{Constrângeri tehnice}
+
+\begin{itemize}
+  \item Backend: Java 21, Spring Boot 4 (Web MVC, Data JPA, Security, Validation, Mail), Maven.
+  \item Frontend: React 19, Vite, React Router, JavaScript (fără TypeScript), CSS simplu.
+  \item Bază de date: PostgreSQL 16, schema generată din entități (\cod{ddl-auto=update}).
+  \item Aplicația rulează local (\cod{localhost:5173} pentru frontend și \cod{localhost:8080} pentru API); nu există deploy public.
+  \item Plata, conectarea cu iCloud și (dacă nu este configurat) Google sunt simulate.
+  \item Profilul \cod{dev} adaugă date de test și endpoint-uri de simulare; acestea nu există în alte profiluri.
+  \item Fișierele comune (\cod{common/}, \cod{pom.xml}, \cod{App.jsx} etc.) se modifică doar prin Pull Request aprobat de ceilalți membri.
+\end{itemize}

@@ -1,0 +1,32 @@
+\section{Planificare și Management}
+
+\subsection*{Rolul membrilor echipei}
+
+Munca a fost împărțită pe funcționalități verticale: fiecare membru a realizat atât backend-ul, cât și frontend-ul modulelor lui, plus o parte din documentație. Fișierul \cod{.github/CODEOWNERS} atribuie fiecare modul proprietarului lui, astfel încât GitHub cere automat aprobarea lui la orice modificare.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}p{3.3cm} p{3.2cm} X@{}}
+\toprule
+\textbf{Membru} & \textbf{Module} & \textbf{Responsabilități}\\
+\midrule
+\studentA{} & \cod{auth}, \cod{users}, \cod{friends}, \cod{feed} & conectare și cont nou (JWT, BCrypt, Google, confirmare email), profil, setări, prieteni, mesaje directe, feed; filtrul utilizatorului curent din \cod{common/security}; diagrama ER\\
+\studentB{} & \cod{catalog}, \cod{lobbies}, \cod{payments} & sporturi, orașe, terenuri, curs BNR; calendar, creare lobby, pagina lobby-ului, cereri, confirmare automată, anulări, prezență, agendă; plata simulată; evenimentele către celelalte module; diagramele de stări și de secvență\\
+\studentC{} & \cod{ratings}, \cod{chat}, \cod{weather}, \cod{dashboard}, \cod{notifications}, \cod{inbox} & rating, fiabilitate și penalizări (ascultători de evenimente), review cu stele, chat de lobby, pagina de mesaje, notificări, vremea (Open-Meteo), pagina de start; diagrama de arhitectură, cazurile de utilizare, README\\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection*{Organizarea lucrului}
+
+\begin{itemize}
+  \item \textbf{Documente de referință} stabilite la început: \cod{docs/context-proiect.md} (cerințe, reguli de arhitectură, împărțirea muncii), \cod{docs/entitati.md} (tabelele și regulile de business), \cod{docs/api.md} (contractul fiecărui endpoint) și un prototip HTML al interfeței. Contractul API se scria înaintea codului, ca frontend-ul și backend-ul să poată fi făcute în paralel.
+  \item \textbf{Git}: ramura \cod{main} este protejată. Fiecare funcționalitate se face pe o ramură \cod{feature/<modul>-<ce>}, cu commit-uri mici, apoi se deschide un Pull Request de aproximativ 150--400 de linii.
+  \item \textbf{Code review}: fiecare Pull Request este citit și rulat de un coleg înainte de unire. Fișierele comune (\cod{common/}, \cod{pom.xml}, \cod{App.jsx}, \cod{layout/}, \cod{shared/}, documentele din \cod{docs/}) se modifică doar cu acordul tuturor.
+  \item \textbf{Integrare continuă}: GitHub Actions rulează la fiecare Pull Request \cod{mvnw verify} (compilare și cele 270 de teste) și \cod{npm run build}.
+  \item \textbf{Ordinea de lucru}: modulele de care depind ceilalți au fost făcute primele (\cod{users} și utilizatorul curent, \cod{catalog}, apoi \cod{RatingService.getStats} cu un răspuns provizoriu), ca nimeni să nu fie blocat.
+  \item \textbf{Proiectul are peste 50 de Pull Request-uri unite} (istoricul complet este pe GitHub).
+\end{itemize}
+
+\subsection*{Link GitHub}
+
+Codul sursă: \linkGithub

@@ -1,0 +1,146 @@
+\section{Implementare}
+
+\subsection{Structura proiectului (foldere, module)}
+
+\begin{lstlisting}
+sport-buddy/
+|-- backend/                         aplicatia Spring Boot (Maven)
+|   |-- pom.xml
+|   |-- Dockerfile
+|   `-- src/
+|       |-- main/java/ro/utcn/sportbuddy/
+|       |   |-- SportbuddyApplication.java
+|       |   |-- common/              security, error, events, i18n, mail, db
+|       |   |-- auth/  users/  friends/  feed/
+|       |   |-- catalog/  lobbies/  payments/
+|       |   |-- ratings/  chat/  inbox/  notifications/  weather/  dashboard/
+|       |   `-- <modul>/{model, repository, service, controller, dto, seed}
+|       |-- main/resources/application.properties
+|       `-- test/java/ro/utcn/sportbuddy/   teste unitare, pe module
+|-- frontend/                        aplicatia React (Vite)
+|   |-- package.json
+|   |-- Dockerfile
+|   `-- src/
+|       |-- main.jsx, App.jsx        pornire si rute
+|       |-- api/<modul>.js           apelurile catre backend (http.js, session.js)
+|       |-- features/<modul>/        paginile si componentele unei functionalitati
+|       |-- layout/                  bara laterala, header, navigare mobila
+|       `-- shared/                  componente comune, traduceri, styles.css
+|-- docs/                            api.md, entitati.md, diagrama-er.md, documentatie/
+|-- .github/workflows/ci.yml         integrare continua
+|-- docker-compose.yml               db + backend + frontend
+`-- .env.example                     variabilele de completat
+\end{lstlisting}
+
+În backend sunt 207 fișiere Java, iar în frontend paginile sunt grupate în 14 foldere de funcționalități (\cod{auth}, \cod{catalog}, \cod{chat}, \cod{feed}, \cod{friends}, \cod{home}, \cod{inbox}, \cod{landing}, \cod{legal}, \cod{lobbies}, \cod{notifications}, \cod{payments}, \cod{profile}, \cod{ratings}).
+
+\subsection{Funcționalitățile principale implementate}
+
+\begin{itemize}
+  \item \textbf{Cont}: înregistrare cu confirmare pe email, conectare cu parolă sau Google, resetare parolă, schimbare email cu confirmare, ștergere cont cu anonimizarea datelor (rândul rămâne, ca istoricul să fie valid).
+  \item \textbf{Profil și setări}: poză de profil, sporturi cu nivel, procent de completare a profilului, temă, limbă (RO/EN), monedă (RON/EUR/USD), confidențialitate, istoricul plăților.
+  \item \textbf{Catalog}: 12 sporturi, peste 100 de orașe cu coordonate, terenuri pe oraș și sport, curs BNR.
+  \item \textbf{Lobby-uri}: calendar lunar, listare pe zi, creare cu validări, cereri de alăturare, confirmare manuală și automată, anulări cu penalizări, prezență, agendă cu patru filtre. În profilul \cod{dev} există un panou de simulare (jucător nou, anulare, termen trecut, meci încheiat) pentru demonstrații.
+  \item \textbf{Plăți}: plată online simulată după confirmare, cu cardul de test \cod{4242 4242 4242 4242} acceptat și \cod{4000 0000 0000 0002} refuzat.
+  \item \textbf{Rating}: review-uri cu 1--5 stele după meci, penalizări automate, fiabilitate, top jucători.
+  \item \textbf{Comunicare}: chat de lobby cu mesaje de sistem și mesaje necitite, prieteni cu sugestii, mesaje directe, pagina de conversații, notificări în aplicație.
+  \item \textbf{Feed}: postări pe sport cu etichete, like-uri, comentarii.
+  \item \textbf{Vreme și pagina de start}: prognoză pe 5 zile cu recomandare de sport de sală, widget-urile „Următorul meci”, „De făcut”, „Recomandate”, „Top jucători”.
+  \item \textbf{Calitate}: 270 de teste unitare (JUnit 5, Mockito) pentru reguli (preț, termen, rating, plăți, autentificare, parolă, notificări, chat), rulate automat de GitHub Actions la fiecare Pull Request, împreună cu build-ul frontend-ului.
+\end{itemize}
+
+\subsection{API endpoints}
+
+Toate adresele încep cu \cod{/api}. Cu excepția celor marcate cu \textsuperscript{*}, toate cer token JWT. Contractul complet (corpul cererilor și al răspunsurilor) este descris în \cod{docs/api.md}.
+
+{\small
+\begin{longtable}{@{}l p{6.6cm} p{6.0cm}@{}}
+\toprule
+\textbf{Metodă} & \textbf{Adresă} & \textbf{Descriere}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textit{auth}}\\
+GET  & \cod{/auth/config}\textsuperscript{*} & configurația conectării (Google activ sau simulat)\\
+POST & \cod{/auth/register}\textsuperscript{*} & cont nou\\
+POST & \cod{/auth/signup-avatar}\textsuperscript{*} & poza aleasă la crearea contului\\
+POST & \cod{/auth/login}\textsuperscript{*} & conectare cu parolă\\
+POST & \cod{/auth/google}\textsuperscript{*}, \cod{/auth/social}\textsuperscript{*} & conectare Google / simulată\\
+POST & \cod{/auth/verify-email}\textsuperscript{*}, \cod{/auth/resend-verification}\textsuperscript{*} & confirmarea contului\\
+POST & \cod{/auth/confirm-email}\textsuperscript{*} & confirmarea emailului nou\\
+POST & \cod{/auth/forgot-password}\textsuperscript{*}, \cod{/auth/reset-password}\textsuperscript{*} & resetarea parolei\\
+\multicolumn{3}{@{}l}{\textit{users}}\\
+GET, PUT & \cod{/users/me} & profilul propriu\\
+PUT  & \cod{/users/me/sports}, \cod{/users/me/password} & sporturi, parolă\\
+DELETE & \cod{/users/me} & ștergerea contului\\
+POST, DELETE & \cod{/users/me/avatar} & poza de profil\\
+GET, PUT & \cod{/users/me/settings} & setările\\
+POST, DELETE & \cod{/users/me/email}, POST \cod{/users/me/email/resend} & schimbarea emailului\\
+GET  & \cod{/users/\{id\}} & profil public\\
+GET  & \cod{/uploads/\{name\}}\textsuperscript{*} & fișierul pozei de profil\\
+\multicolumn{3}{@{}l}{\textit{catalog}}\\
+GET  & \cod{/catalog/sports}\textsuperscript{*}, \cod{/catalog/cities}\textsuperscript{*}, \cod{/catalog/fields}\textsuperscript{*} & sporturi, orașe, terenuri\\
+GET  & \cod{/catalog/exchange-rates}\textsuperscript{*} & cursul BNR\\
+\multicolumn{3}{@{}l}{\textit{lobbies}}\\
+POST & \cod{/lobbies} & creare lobby\\
+GET  & \cod{/lobbies?cityId\&sportId\&date} & lobby-urile unei zile\\
+GET  & \cod{/lobbies/calendar?cityId\&sportId\&month} & zilele cu lobby-uri dintr-o lună\\
+GET  & \cod{/lobbies/mine?filter}, \cod{/lobbies/mine/todo} & agenda, numărul de lucruri de făcut\\
+GET  & \cod{/lobbies/by-user/\{userId\}}, \cod{/lobbies/stats/\{userId\}} & meciurile și statisticile unui profil\\
+GET  & \cod{/lobbies/\{id\}} & detaliile unui lobby\\
+POST & \cod{/lobbies/\{id\}/join-requests} & cerere de alăturare\\
+POST & \cod{/lobbies/\{id\}/join-requests/\{rid\}/accept} & acceptare (organizator)\\
+POST & \cod{/lobbies/\{id\}/join-requests/\{rid\}/reject} & refuz (organizator)\\
+POST & \cod{/lobbies/\{id\}/leave} & ieșire din lobby\\
+POST & \cod{/lobbies/\{id\}/lock}, \cod{/lobbies/\{id\}/cancel} & confirmare, anulare (organizator)\\
+POST & \cod{/lobbies/\{id\}/attendance} & prezența (organizator)\\
+POST & \cod{/dev/lobbies/\{id\}/simulate-join | simulate-cancel | pass-deadline | finish} & simulări, doar pe profilul \cod{dev}\\
+\multicolumn{3}{@{}l}{\textit{payments, ratings}}\\
+POST & \cod{/payments} & plată online\\
+GET  & \cod{/payments/history} & istoricul plăților\\
+GET  & \cod{/ratings/users/\{userId\}} & ratingul și fiabilitatea\\
+GET  & \cod{/lobbies/\{id\}/reviews/pending} & colegii care pot fi evaluați\\
+POST & \cod{/lobbies/\{id\}/reviews} & trimiterea review-urilor\\
+\multicolumn{3}{@{}l}{\textit{chat, inbox, notifications}}\\
+GET, POST & \cod{/lobbies/\{id\}/messages[?after]} & mesajele chat-ului / mesaj nou\\
+GET  & \cod{/lobbies/mine/chat-unread} & mesaje necitite pe lobby\\
+GET  & \cod{/messages/conversations}, \cod{/messages/unread-count} & pagina de conversații\\
+GET  & \cod{/notifications}, \cod{/notifications/unread-count} & notificări\\
+POST & \cod{/notifications/\{id\}/read}, \cod{/notifications/read-all} & marcare ca citite\\
+\multicolumn{3}{@{}l}{\textit{friends, feed}}\\
+GET  & \cod{/friends}, \cod{/friends/of/\{userId\}}, \cod{/friends/suggestions} & prieteni, sugestii\\
+GET, POST & \cod{/friends/requests} & cereri primite și trimise / cerere nouă\\
+POST & \cod{/friends/requests/\{id\}/accept | reject} & răspuns la cerere\\
+DELETE & \cod{/friends/requests/\{id\}}, \cod{/friends/\{userId\}} & retragere cerere, ștergere prieten\\
+GET  & \cod{/friends/status/\{userId\}}, \cod{/friends/statuses} & relația cu alți utilizatori\\
+GET, POST & \cod{/friends/\{userId\}/messages} & mesaje directe\\
+GET, POST & \cod{/feed} & postările / postare nouă\\
+POST & \cod{/feed/\{id\}/like} & like (a doua apăsare îl șterge)\\
+GET, POST & \cod{/feed/\{id\}/comments} & comentarii\\
+\multicolumn{3}{@{}l}{\textit{weather, dashboard, health}}\\
+GET  & \cod{/weather?cityId} & prognoza pe 5 zile și recomandarea\\
+GET  & \cod{/dashboard/home?cityId} & toate widget-urile paginii de start\\
+GET  & \cod{/health}\textsuperscript{*} & verificarea pornirii serverului\\
+\end{longtable}
+}
+
+Erorile au aceeași formă pentru toate endpoint-urile:
+\begin{lstlisting}
+{ "code": "LOBBY_NOT_LOCKED",
+  "message": "Plata online e posibila dupa confirmarea lobby-ului.",
+  "fields": null }
+\end{lstlisting}
+
+\subsection{Fluxul aplicației}
+
+\begin{enumerate}
+  \item \textbf{Prima vizită.} Vizitatorul ajunge pe pagina de prezentare (\cod{/bun-venit}), apoi la conectare sau la crearea contului. După confirmarea emailului, token-ul JWT se salvează în browser („Ține-mă minte” îl păstrează și după închiderea browserului).
+  \item \textbf{Pagina de start.} Toate paginile din interior sunt protejate de \cod{RequireAuth}. Pagina de start face un singur apel la \cod{/dashboard/home} și afișează următorul meci, ce e de făcut, vremea, recomandările, topul și feed-ul.
+  \item \textbf{Găsirea unui meci.} Din bara laterală se alege un sport; se deschide calendarul orașului selectat în header, apoi lista zilei și pagina lobby-ului (\cod{/lobbies/:id}).
+  \item \textbf{Pagina lobby-ului.} Afișează detaliile, costul și termenul de confirmare, participanții cu rating și fiabilitate, cererile (pentru organizator), chat-ul, plata (după confirmare), prezența și review-urile (după meci). Butoanele afișate depind de rolul utilizatorului și de starea lobby-ului.
+  \item \textbf{Fundal.} Jobul programat confirmă și încheie lobby-urile; evenimentele produc mesaje de sistem, notificări și penalizări. Frontend-ul cere periodic mesajele noi și numerele de necitite, astfel încât insignele din meniu se actualizează fără reîncărcarea paginii.
+  \item \textbf{După meci.} Organizatorul salvează prezența, jucătorii dau review-uri, iar statisticile actualizate apar în profiluri și în topul jucătorilor.
+\end{enumerate}
+
+\paragraph{Rulare.} Cu Docker: se copiază \cod{.env.example} în \cod{.env}, se completează parola bazei de date și secretul JWT, apoi \cod{docker compose up --build}; aplicația este la \cod{http://localhost:5173}. Manual: PostgreSQL cu baza \cod{sportbuddy}, \cod{mvnw spring-boot:run} în \cod{backend/} și \cod{npm install}, \cod{npm run dev} în \cod{frontend/}.

@@ -1,0 +1,83 @@
+% Stiluri comune pentru toate diagramele UML (TikZ).
+% Schimbati culorile aici si se schimba in toate diagramele.
+\definecolor{umlfill}{HTML}{EEF2FF}
+\definecolor{umlline}{HTML}{1E3A8A}
+\definecolor{umlgray}{HTML}{F3F4F6}
+\definecolor{umlnote}{HTML}{FEF3C7}
+
+\tikzset{
+  % --- general ---
+  >={Stealth[length=2.2mm]},
+  every node/.append style={font=\footnotesize},
+  % --- use case ---
+  usecase/.style={ellipse, draw=umlline, fill=umlfill, thick, align=center,
+                  minimum height=0.85cm, minimum width=3.6cm, inner sep=1pt, font=\scriptsize},
+  boundary/.style={draw=black!60, thick, rounded corners=4pt, inner sep=10pt},
+  % actor: omulet desenat din linii, eticheta sub el
+  actor/.pic={
+    \draw[thick] (0,0.55) circle (0.15);
+    \draw[thick] (0,0.40) -- (0,0.0);
+    \draw[thick] (-0.28,0.28) -- (0.28,0.28);
+    \draw[thick] (0,0.0) -- (-0.2,-0.32);
+    \draw[thick] (0,0.0) -- (0.2,-0.32);
+    \node[below, align=center, font=\scriptsize] at (0,-0.34) {#1};
+  },
+  % --- clase ---
+  umlclass/.style={rectangle split, rectangle split parts=3, draw=umlline, thick,
+                   fill=umlfill, rectangle split part fill={umlline!15,umlfill,umlfill},
+                   align=left, font=\scriptsize, inner sep=3pt, text width=#1},
+  umlclass/.default=4.4cm,
+  inherit/.style={-{Triangle[open,length=2.6mm,width=2.4mm]}, thick},
+  realize/.style={-{Triangle[open,length=2.6mm,width=2.4mm]}, thick, dashed},
+  assoc/.style={-, thick},
+  depend/.style={->, dashed},
+  compose/.style={{Diamond[length=3mm,width=2mm]}-, thick},
+  % --- secventa ---
+  lifehead/.style={draw=umlline, thick, fill=umlfill, minimum height=0.7cm,
+                   minimum width=2.1cm, align=center, font=\scriptsize\bfseries},
+  lifeline/.style={dashed, black!50},
+  activation/.style={draw=umlline, fill=umlline!20, minimum width=0.22cm, inner sep=0},
+  msg/.style={->, thick},
+  ret/.style={->, dashed},
+  msglabel/.style={above, font=\scriptsize, inner sep=1.5pt},
+  % --- activitate / stari ---
+  action/.style={rectangle, rounded corners=7pt, draw=umlline, thick, fill=umlfill,
+                 align=center, minimum height=0.75cm, text width=3.6cm, font=\scriptsize},
+  decision/.style={diamond, draw=umlline, thick, fill=white, aspect=2.2,
+                   align=center, inner sep=1pt, font=\scriptsize},
+  startnode/.style={circle, fill=black, minimum size=0.35cm, inner sep=0},
+  endnode/.style={circle, draw=black, thick, fill=white, minimum size=0.45cm, inner sep=0,
+                  path picture={\fill[black] (path picture bounding box.center) circle (0.12cm);}},
+  state/.style={rectangle, rounded corners=8pt, draw=umlline, thick, fill=umlfill,
+                align=center, minimum height=0.9cm, minimum width=2.6cm, font=\scriptsize},
+  trans/.style={->, thick},
+  translabel/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt},
+  % --- componente / pachete ---
+  component/.style={rectangle, draw=umlline, thick, fill=umlfill, align=center,
+                    minimum height=0.9cm, text width=3.2cm, font=\scriptsize},
+  container/.style={rectangle, draw=black!60, thick, rounded corners=3pt,
+                    fill=umlgray, inner sep=8pt},
+  pkg/.style={rectangle, draw=umlline, thick, fill=umlfill, align=center,
+              minimum height=0.8cm, minimum width=2.3cm, font=\scriptsize\ttfamily},
+  external/.style={rectangle, draw=black!60, thick, dashed, fill=white, align=center,
+                   minimum height=0.9cm, text width=2.9cm, font=\scriptsize},
+  note/.style={rectangle, draw=black!50, fill=umlnote, align=left, font=\scriptsize,
+               text width=#1, inner sep=4pt},
+  note/.default=4cm,
+}
+
+% Simbolul de componenta UML (doua dreptunghiuri mici) in coltul unui nod.
+\newcommand{\compicon}[1]{%
+  \draw[thick,umlline,fill=white] ($(#1.north east)+(-0.42,-0.14)$) rectangle ++(0.26,-0.32);
+  \draw[thick,umlline,fill=white] ($(#1.north east)+(-0.48,-0.20)$) rectangle ++(0.12,-0.06);
+  \draw[thick,umlline,fill=white] ($(#1.north east)+(-0.48,-0.32)$) rectangle ++(0.12,-0.06);
+}
+
+% Titlul unei clase (centrat) si titlul cu stereotip, de ex. \umlstereo{interface}{PaymentProvider}.
+\newcommand{\umltitle}[1]{\makebox[\hsize][c]{\textbf{#1}}}
+\newcommand{\umlstereo}[2]{\makebox[\hsize][c]{\guillemotleft #1\guillemotright}\\\makebox[\hsize][c]{\textbf{#2}}}
+
+% Tab-ul de pachet UML deasupra unui nod.
+\newcommand{\pkgtab}[1]{%
+  \draw[thick,umlline,fill=umlfill] ($(#1.north west)$) rectangle ++(0.9,0.22);
+}
