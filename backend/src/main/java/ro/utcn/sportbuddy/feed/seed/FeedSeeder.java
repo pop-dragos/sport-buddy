@@ -1,7 +1,7 @@
 package ro.utcn.sportbuddy.feed.seed;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 
 // Rulează după ce aplicația a pornit, deci după seeder-ele de utilizatori și catalog.
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
 public class FeedSeeder {
 
     private record Demo(String author, String sportCode, PostTag tag, int hoursAgo, String text,

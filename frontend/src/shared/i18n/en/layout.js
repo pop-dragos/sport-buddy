@@ -1,5 +1,6 @@
 export default {
   "Navigare principală": "Main navigation",
+  "Serverul se pornește. Prima încărcare poate dura până la un minut.": "The server is starting up. The first load can take up to a minute.",
   "Acasă": "Home",
   "Agenda, {n} de făcut": "Agenda, {n} to do",
   "Agenda": "Agenda",

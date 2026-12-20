@@ -1091,3 +1091,21 @@ header {
     min-height: 40px;
   }
 }
+
+/* anunț când serverul gratuit pornește după somn */
+.server-wake {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--sf);
+  border: 1px solid var(--bd);
+  color: var(--tx);
+  font-size: 13px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}

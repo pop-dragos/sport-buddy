@@ -328,7 +328,7 @@ public class UserService {
         return toMe(u);
     }
 
-    public Optional<java.nio.file.Path> findAvatarFile(String name) {
+    public Optional<AvatarStorage.Avatar> findAvatarFile(String name) {
         return avatarStorage.find(name);
     }
 

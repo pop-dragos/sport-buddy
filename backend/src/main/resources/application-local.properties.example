@@ -9,5 +9,9 @@ app.jwt.secret=schimba-cu-un-secret-lung-de-minim-32-de-caractere
 #spring.mail.password=xxxxxxxxxxxxxxxx
 #app.mail.from=SportBuddy <adresa.ta@gmail.com>
 
+# --- Email prin Brevo (API HTTPS, pentru producție; are prioritate față de SMTP). Vezi docs/deploy.md.
+#app.mail.brevo.api-key=xkeysib-...
+#app.mail.from=SportBuddy <adresa.verificata.in.brevo@exemplu.ro>
+
 # --- Conectarea cu Google (opțional): Client ID-ul de tip „Web application” din Google Cloud Console
 #app.google.client-id=1234567890-abc.apps.googleusercontent.com

@@ -14,9 +14,9 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
-// Trimite emailuri prin SMTP (de exemplu Gmail, configurat în application-local.properties).
-// Fără configurare (spring.mail.host lipsă), linkul doar se scrie în consola backend-ului: așa se poate
-// testa local fără cont de email.
+// Trimite emailuri prin API-ul Brevo (producție, app.mail.brevo.api-key) sau prin SMTP (de exemplu Gmail,
+// configurat în application-local.properties). Brevo are prioritate dacă ambele sunt setate.
+// Fără configurare, linkul doar se scrie în consola backend-ului: așa se poate testa local fără cont de email.
 // Trimiterea e asincronă: cererea nu așteaptă serverul de email și nici nu se vede după timpul de
 // răspuns dacă un cont există.
 @Service
@@ -26,16 +26,18 @@ public class MailService {
     private static final Logger log = LoggerFactory.getLogger(MailService.class);
 
     private final ObjectProvider<JavaMailSender> sender;
+    private final BrevoMailer brevo;
     private final String from;
 
-    public MailService(ObjectProvider<JavaMailSender> sender,
+    public MailService(ObjectProvider<JavaMailSender> sender, BrevoMailer brevo,
                        @Value("${app.mail.from:${spring.mail.username:}}") String from) {
         this.sender = sender;
+        this.brevo = brevo;
         this.from = from;
     }
 
     public boolean isConfigured() {
-        return sender.getIfAvailable() != null;
+        return brevo.isConfigured() || sender.getIfAvailable() != null;
     }
 
     // Email doar informativ, fără link (de exemplu avertizarea trimisă la adresa veche când se schimbă emailul).
@@ -54,10 +56,14 @@ public class MailService {
     // link = null: email fără buton
     private void send(String to, String subject, String greeting, String text, String buttonLabel,
                       String link, String footer) {
+        if (brevo.isConfigured()) {
+            sendWithBrevo(to, subject, greeting, text, buttonLabel, link, footer);
+            return;
+        }
         JavaMailSender mail = sender.getIfAvailable();
         if (mail == null) {
-            log.warn("Email neconfigurat (spring.mail.host lipsește). Către {}: [{}] -> {}", to, subject,
-                    link == null ? text : link);
+            log.warn("Email neconfigurat (nici app.mail.brevo.api-key, nici spring.mail.host). Către {}: [{}] -> {}",
+                    to, subject, link == null ? text : link);
             return;
         }
         try {
@@ -72,6 +78,18 @@ public class MailService {
         } catch (MessagingException | MailException e) {
             // utilizatorul poate cere din nou emailul; linkul rămâne în log ca să nu se piardă la testare
             log.error("Emailul către {} nu a putut fi trimis ({}). Link: {}", to, e.getMessage(), link);
+        }
+    }
+
+    private void sendWithBrevo(String to, String subject, String greeting, String text, String buttonLabel,
+                               String link, String footer) {
+        try {
+            brevo.send(from, to, subject, html(greeting, text, buttonLabel, link, footer),
+                    plain(greeting, text, link, footer));
+            log.info("Email trimis (Brevo) către {}: {}", to, subject);
+        } catch (RuntimeException e) {
+            // RestClientException, adresă de expeditor lipsă etc.; linkul rămâne în log ca să nu se piardă
+            log.error("Emailul către {} nu a putut fi trimis prin Brevo ({}). Link: {}", to, e.getMessage(), link);
         }
     }
 

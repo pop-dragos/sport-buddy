@@ -1,10 +1,7 @@
 package ro.utcn.sportbuddy.users.controller;
 
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,16 +24,12 @@ public class UploadController {
 
     // Numele conține un uuid nou la fiecare încărcare, deci poza se poate ține în cache mult timp.
     @GetMapping("/{name}")
-    public ResponseEntity<Resource> avatar(@PathVariable String name) {
+    public ResponseEntity<byte[]> avatar(@PathVariable String name) {
         return userService.findAvatarFile(name)
-                .map(path -> {
-                    Resource file = new FileSystemResource(path);
-                    MediaType type = MediaTypeFactory.getMediaType(file).orElse(MediaType.APPLICATION_OCTET_STREAM);
-                    return ResponseEntity.ok()
-                            .contentType(type)
-                            .cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
-                            .body(file);
-                })
+                .map(avatar -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(avatar.contentType()))
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
+                        .body(avatar.data()))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

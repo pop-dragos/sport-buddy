@@ -1,7 +1,7 @@
 package ro.utcn.sportbuddy.friends.seed;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +17,7 @@ import java.util.Optional;
 
 // Câteva prietenii și cereri în jurul Anei, ca pagina Prieteni să nu fie goală la prima rulare.
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
 public class FriendSeeder {
 
     // requester, addressee, acceptată?
