@@ -1,7 +1,7 @@
 package ro.utcn.sportbuddy.ratings.seed;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import ro.utcn.sportbuddy.ratings.repository.ReviewRepository;
@@ -16,7 +16,7 @@ import java.util.Optional;
 // Trece prin RatingService, deci cifrele se calculează exact ca în aplicația reală.
 // Review-urile nu au lobby (lobbyId = null): nu există încă lobby-uri de test.
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
 public class RatingSeeder {
 
     // username, note primite, prezențe, anulări târzii, absențe; ana rămâne „nou"

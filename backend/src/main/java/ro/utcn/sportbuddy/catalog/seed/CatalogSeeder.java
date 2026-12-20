@@ -1,7 +1,6 @@
 package ro.utcn.sportbuddy.catalog.seed;
 
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import ro.utcn.sportbuddy.catalog.model.City;
 import ro.utcn.sportbuddy.catalog.model.Field;
@@ -14,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Component
-@Profile("dev")
 public class CatalogSeeder implements CommandLineRunner {
 
     // code, nume, capacitate implicită, tip de teren, în sală

@@ -2,7 +2,6 @@ package ro.utcn.sportbuddy.users.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,13 +19,16 @@ import ro.utcn.sportbuddy.users.dto.UpdateProfileRequest;
 import ro.utcn.sportbuddy.users.dto.UserMe;
 import ro.utcn.sportbuddy.users.dto.UserSettingsDto;
 import ro.utcn.sportbuddy.users.model.*;
+import ro.utcn.sportbuddy.users.repository.UserAvatarRepository;
 import ro.utcn.sportbuddy.users.repository.UserRepository;
 import ro.utcn.sportbuddy.users.repository.UserSettingsRepository;
 import ro.utcn.sportbuddy.users.repository.UserSportRepository;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,8 +45,6 @@ class UserServiceTest {
     private AvatarStorage avatars;
     private boolean friends;
 
-    @TempDir
-    java.nio.file.Path uploads;
     private UserService service;
 
     private User ana;
@@ -56,7 +56,7 @@ class UserServiceTest {
         settings = mock(UserSettingsRepository.class);
         catalog = mock(CatalogService.class);
         encoder = new BCryptPasswordEncoder();
-        avatars = new AvatarStorage(uploads.toString());
+        avatars = new AvatarStorage(inMemoryAvatars());
         friends = false;
         @SuppressWarnings("unchecked")
         org.springframework.beans.factory.ObjectProvider<FriendshipChecker> checker =
@@ -70,6 +70,20 @@ class UserServiceTest {
         when(catalog.findSport(any())).thenReturn(Optional.of(mock(SportDto.class)));
         // ca repository-ul real: save întoarce entitatea salvată
         when(settings.save(any())).thenAnswer(i -> i.getArgument(0));
+    }
+
+    // ca tabelul user_avatars, dar în memorie
+    private static UserAvatarRepository inMemoryAvatars() {
+        Map<String, UserAvatar> store = new HashMap<>();
+        UserAvatarRepository repo = mock(UserAvatarRepository.class);
+        when(repo.save(any())).thenAnswer(i -> {
+            UserAvatar a = i.getArgument(0);
+            store.put(a.getName(), a);
+            return a;
+        });
+        when(repo.findById(any())).thenAnswer(i -> Optional.ofNullable(store.get((String) i.getArgument(0))));
+        doAnswer(i -> store.remove((String) i.getArgument(0))).when(repo).deleteById(any());
+        return repo;
     }
 
     private static User user(Long id, String username, String email) {
@@ -468,18 +482,28 @@ class UserServiceTest {
     private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
 
     @Test
-    void avatarIsSavedAndReplacingDeletesTheOldFile() throws Exception {
+    void avatarIsSavedAndReplacingDeletesTheOldOne() throws Exception {
         UserMe first = service.updateAvatar(1L, PNG);
         String firstName = ana.getPhotoPath();
         assertTrue(firstName.matches("1-[0-9a-f]{32}\\.png"));
         assertEquals("/api/uploads/" + firstName, first.avatarUrl());
-        assertTrue(java.nio.file.Files.exists(uploads.resolve(firstName)));
+        assertTrue(avatars.find(firstName).isPresent());
 
         service.updateAvatar(1L, JPG);
 
         assertTrue(ana.getPhotoPath().endsWith(".jpg"));
-        assertFalse(java.nio.file.Files.exists(uploads.resolve(firstName)));
+        assertFalse(avatars.find(firstName).isPresent());
         assertTrue(service.findAvatarFile(ana.getPhotoPath()).isPresent());
+    }
+
+    @Test
+    void avatarKeepsItsBytesAndContentType() {
+        service.updateAvatar(1L, PNG);
+
+        AvatarStorage.Avatar stored = service.findAvatarFile(ana.getPhotoPath()).orElseThrow();
+
+        assertEquals("image/png", stored.contentType());
+        assertArrayEquals(PNG, stored.data());
     }
 
     @Test
@@ -504,7 +528,7 @@ class UserServiceTest {
     }
 
     @Test
-    void removeAvatarDeletesFileAndCountsAsMissing() {
+    void removeAvatarDeletesItAndCountsAsMissing() {
         service.updateAvatar(1L, PNG);
         String name = ana.getPhotoPath();
 
@@ -512,17 +536,17 @@ class UserServiceTest {
 
         assertNull(me.avatarUrl());
         assertTrue(me.profileCompletion().missing().contains("avatar"));
-        assertFalse(java.nio.file.Files.exists(uploads.resolve(name)));
+        assertFalse(avatars.find(name).isPresent());
     }
 
     @Test
-    void deleteMeAlsoDeletesAvatarFile() {
+    void deleteMeAlsoDeletesAvatar() {
         service.updateAvatar(1L, PNG);
         String name = ana.getPhotoPath();
 
         service.deleteMe(1L);
 
-        assertFalse(java.nio.file.Files.exists(uploads.resolve(name)));
+        assertFalse(avatars.find(name).isPresent());
     }
 
     @Test

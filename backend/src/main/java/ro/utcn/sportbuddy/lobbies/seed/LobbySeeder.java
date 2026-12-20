@@ -1,7 +1,7 @@
 package ro.utcn.sportbuddy.lobbies.seed;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 // Lobby-uri de test, relative la ziua de azi, ca datele să fie mereu actuale după o resetare a bazei.
 // Doar pe profilul dev și doar dacă tabela e goală.
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
 public class LobbySeeder {
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
